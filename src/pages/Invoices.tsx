@@ -14,8 +14,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy, getDoc } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy, getDoc } from "@/lib/database";
 
 interface Invoice {
   id: string;
@@ -38,6 +38,17 @@ interface InvoiceFormData {
   project_id: string;
   amount: string;
   due_date?: Date;
+}
+
+interface ClientOption {
+  id: string;
+  name: string;
+  company?: string | null;
+}
+
+interface ProjectOption {
+  id: string;
+  name: string;
 }
 
 const initialFormData: InvoiceFormData = { client_id: "", project_id: "", amount: "" };
@@ -100,7 +111,7 @@ export default function Invoices() {
       if (!user?.id) return [];
       const q = query(collection(db, "clients"), where("user_id", "==", user.id));
       const snapshot = await getDocs(q);
-      return snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      return snapshot.docs.map(d => ({ id: d.id, ...d.data() })) as ClientOption[];
     },
     enabled: !!user
   });
@@ -111,7 +122,7 @@ export default function Invoices() {
       if (!user?.id) return [];
       const q = query(collection(db, "projects"), where("user_id", "==", user.id));
       const snapshot = await getDocs(q);
-      return snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      return snapshot.docs.map(d => ({ id: d.id, ...d.data() })) as ProjectOption[];
     },
     enabled: !!user
   });
@@ -198,7 +209,7 @@ export default function Invoices() {
 
   if (isLoading) {
     return (
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <PageHeader title="Invoices" description="Track payments and billing." />
         <div className="text-muted-foreground">Loading...</div>
       </div>
@@ -206,7 +217,7 @@ export default function Invoices() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader
         title="Invoices"
         description="Track payments and billing."

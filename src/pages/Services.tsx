@@ -10,8 +10,8 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, GripVertical, DollarSign } from "lucide-react";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy } from "@/lib/database";
 
 interface Service {
   id: string;
@@ -129,7 +129,7 @@ export default function Services() {
 
   if (isLoading) {
     return (
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <PageHeader title="Services" description="Manage the services you offer to clients." />
         <div className="text-muted-foreground">Loading...</div>
       </div>
@@ -137,7 +137,7 @@ export default function Services() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader
         title="Services"
         description="Manage the services you offer to clients."
@@ -156,7 +156,8 @@ export default function Services() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  editingService ? updateService.mutate() : createService.mutate();
+                  if (editingService) updateService.mutate();
+                  else createService.mutate();
                 }}
                 className="space-y-4"
               >

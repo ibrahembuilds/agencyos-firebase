@@ -8,8 +8,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Loader2, CheckCircle } from "lucide-react";
-import { db } from "@/lib/firebase";
-import { collection, addDoc } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { collection, addDoc } from "@/lib/database";
 
 interface FormField {
     id: string;

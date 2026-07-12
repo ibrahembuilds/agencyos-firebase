@@ -14,24 +14,13 @@ interface DashboardCalendarProps {
   events?: CalendarEvent[];
 }
 
-const defaultEvents: CalendarEvent[] = [
-  { id: "1", title: "Brand Redesign Due", date: new Date(2024, 11, 20), type: "deadline" },
-  { id: "2", title: "Client Meeting", date: new Date(2024, 11, 15), type: "meeting" },
-  { id: "3", title: "Website Launch", date: new Date(2024, 11, 10), type: "deadline" },
-  { id: "4", title: "Mobile App Milestone", date: new Date(2025, 0, 15), type: "deadline" },
-  { id: "5", title: "Review Design Mockups", date: new Date(2024, 11, 18), type: "task" },
-  { id: "6", title: "Send Invoice", date: new Date(2024, 11, 22), type: "task" },
-  { id: "7", title: "Social Media Campaign", date: new Date(2025, 0, 25), type: "deadline" },
-  { id: "8", title: "Team Standup", date: new Date(2024, 11, 12), type: "meeting" },
-];
-
 const eventTypeColors = {
   deadline: "bg-destructive/80",
   task: "bg-primary/80",
   meeting: "bg-info/80",
 };
 
-export function DashboardCalendar({ events = defaultEvents }: DashboardCalendarProps) {
+export function DashboardCalendar({ events = [] }: DashboardCalendarProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 

@@ -2,8 +2,8 @@ import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { LeadCaptureForm } from "@/components/lead/LeadCaptureForm";
 import { Zap } from "lucide-react";
-import { db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { doc, getDoc } from "@/lib/database";
 
 export default function LeadForm() {
   const { userId } = useParams<{ userId: string }>();

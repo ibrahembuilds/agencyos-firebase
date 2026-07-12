@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/dashboard/PageHeader";
 
 export default function Terms() {
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader 
         title="Terms of Service" 
         description="Last updated: December 2024"

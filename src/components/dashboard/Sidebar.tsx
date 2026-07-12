@@ -40,18 +40,30 @@ const bottomNavItems = [
 
 interface SidebarProps {
   profile?: Profile | null;
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
 }
 
-export function Sidebar({ profile }: SidebarProps) {
+export function Sidebar({ profile, mobileOpen = false, onMobileClose }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <aside
-      className={cn(
-        "h-screen bg-sidebar border-r border-sidebar-border flex flex-col transition-all duration-300 sticky top-0",
-        collapsed ? "w-16" : "w-64"
+    <>
+      {mobileOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation"
+          className="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-sm md:hidden"
+          onClick={onMobileClose}
+        />
       )}
-    >
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 h-screen w-72 bg-sidebar border-r border-sidebar-border flex flex-col transition-all duration-300 md:sticky md:top-0 md:z-auto",
+          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
+          collapsed ? "md:w-16" : "md:w-64"
+        )}
+      >
       {/* Logo */}
       <div className="h-16 flex items-center px-4 border-b border-sidebar-border">
         <div className="flex items-center gap-3">
@@ -68,7 +80,7 @@ export function Sidebar({ profile }: SidebarProps) {
           )}
 
           {!collapsed && (
-            <span className="font-semibold text-foreground text-lg truncate max-w-[150px]">
+            <span className="font-semibold text-sidebar-foreground text-lg truncate max-w-[170px]">
               {profile?.company_name || "AgencyOS"}
             </span>
           )}
@@ -87,6 +99,7 @@ export function Sidebar({ profile }: SidebarProps) {
               collapsed && "justify-center"
             )}
             activeClassName="bg-sidebar-accent text-primary"
+            onClick={onMobileClose}
           >
             <item.icon className="w-5 h-5 shrink-0" />
             {!collapsed && <span className="text-sm font-medium">{item.title}</span>}
@@ -105,6 +118,7 @@ export function Sidebar({ profile }: SidebarProps) {
               collapsed && "justify-center"
             )}
             activeClassName="bg-sidebar-accent text-primary"
+            onClick={onMobileClose}
           >
             <item.icon className="w-5 h-5 shrink-0" />
             {!collapsed && <span className="text-sm font-medium">{item.title}</span>}
@@ -114,7 +128,7 @@ export function Sidebar({ profile }: SidebarProps) {
         {/* Collapse Button */}
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-foreground transition-colors"
+          className="hidden md:flex w-full items-center justify-center gap-2 px-3 py-2 rounded-lg text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors"
         >
           {collapsed ? (
             <ChevronRight className="w-4 h-4" />
@@ -126,6 +140,7 @@ export function Sidebar({ profile }: SidebarProps) {
           )}
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

@@ -8,9 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { db, storage } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, deleteDoc, doc, orderBy } from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
+import { db, uploadPublicFile, removePublicFile } from "@/lib/database";
+import { collection, query, where, getDocs, addDoc, deleteDoc, doc, orderBy } from "@/lib/database";
 
 interface ProjectImage {
   id: string;
@@ -51,12 +50,7 @@ export function ProjectImageGallery({ projectId, projectName }: ProjectImageGall
       const fileExt = file.name.split('.').pop();
       const fileName = `${user!.id}/${projectId}/${Date.now()}.${fileExt}`;
 
-      // Upload to storage
-      const storageRef = ref(storage, `project-images/${fileName}`);
-      await uploadBytes(storageRef, file);
-
-      // Get public URL
-      const publicUrl = await getDownloadURL(storageRef);
+      const publicUrl = await uploadPublicFile("project-images", fileName, file);
 
       // Save to database
       await addDoc(collection(db, "project_images"), {
@@ -87,8 +81,7 @@ export function ProjectImageGallery({ projectId, projectName }: ProjectImageGall
 
       // Try to delete from storage
       try {
-        const imageRef = ref(storage, image.image_url);
-        await deleteObject(imageRef);
+        await removePublicFile("project-images", image.image_url);
       } catch (e) {
         console.error("Failed to delete from storage:", e);
       }

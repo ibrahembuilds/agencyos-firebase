@@ -16,8 +16,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { ProjectImageGallery } from "@/components/dashboard/ProjectImageGallery";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy, getDoc } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy, getDoc } from "@/lib/database";
 
 interface Project {
   id: string;
@@ -195,7 +195,7 @@ export default function Projects() {
 
   if (isLoading) {
     return (
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <PageHeader title="Projects" description="Manage and track all your agency projects." />
         <div className="text-muted-foreground">Loading...</div>
       </div>
@@ -203,7 +203,7 @@ export default function Projects() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader
         title="Projects"
         description="Manage and track all your agency projects."

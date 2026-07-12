@@ -11,8 +11,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, getDoc, doc } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { collection, query, where, getDocs, addDoc, getDoc, doc } from "@/lib/database";
 
 interface LineItem {
   id: string;
@@ -71,7 +71,12 @@ export function ProposalGenerator({ lead, client, open, onOpenChange }: Proposal
   const { data: templates = [] } = useQuery({
     queryKey: ['templates', user?.id],
     queryFn: async () => {
-      const q = query(collection(db, 'templates'), where('type', '==', 'proposal'));
+      if (!user?.id) return [];
+      const q = query(
+        collection(db, 'templates'),
+        where('user_id', '==', user.id),
+        where('type', '==', 'proposal'),
+      );
       const snapshot = await getDocs(q);
       return snapshot.docs.map(d => ({ id: d.id, ...d.data() })) as any[];
     },
@@ -112,6 +117,26 @@ export function ProposalGenerator({ lead, client, open, onOpenChange }: Proposal
 
   const handleSend = async () => {
     try {
+      if (!user?.id || !recipient?.email) {
+        throw new Error("A recipient email is required.");
+      }
+
+      await addDoc(collection(db, 'proposals'), {
+        user_id: user.id,
+        lead_id: lead?.id || null,
+        client_id: client?.id || null,
+        recipient_email: recipient.email,
+        title,
+        introduction,
+        line_items: items,
+        total,
+        payment_link: paymentLink || null,
+        primary_color: primaryColor,
+        secondary_color: secondaryColor,
+        status: 'sent',
+        created_at: new Date().toISOString(),
+      });
+
       if (client) {
         await addDoc(collection(db, 'client_activity'), {
           user_id: user!.id,
@@ -122,7 +147,17 @@ export function ProposalGenerator({ lead, client, open, onOpenChange }: Proposal
         });
       }
 
-      toast.success(`Proposal sent to ${recipient?.email}`);
+      const emailBody = [
+        introduction,
+        '',
+        `Proposal total: $${total.toLocaleString()}`,
+        paymentLink ? `Payment link: ${paymentLink}` : '',
+        '',
+        'Please reply to this email if you would like to approve or discuss the proposal.',
+      ].filter(Boolean).join('\n');
+
+      window.location.href = `mailto:${encodeURIComponent(recipient.email)}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(emailBody)}`;
+      toast.success(`Proposal saved. Opening your email app for ${recipient.email}.`);
       onOpenChange(false);
     } catch (error) {
       console.error(error);
@@ -203,7 +238,7 @@ export function ProposalGenerator({ lead, client, open, onOpenChange }: Proposal
             </Button>
             <Button onClick={handleSend} size="sm" className="gap-2 h-9">
               <Send className="w-4 h-4" />
-              Send
+              Save & Email
             </Button>
           </div>
         </DialogHeader>
@@ -298,7 +333,7 @@ export function ProposalGenerator({ lead, client, open, onOpenChange }: Proposal
                     </Button>
                     <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
                   </div>
-                  {customLogo && <Button variant="ghost" size="xs" onClick={() => setCustomLogo("")} className="text-xs h-6 px-0 text-red-500 hover:text-red-700 hover:bg-transparent">Remove custom logo</Button>}
+                  {customLogo && <Button variant="ghost" size="sm" onClick={() => setCustomLogo("")} className="text-xs h-6 px-0 text-red-500 hover:text-red-700 hover:bg-transparent">Remove custom logo</Button>}
                 </div>
               </div>
             </div>

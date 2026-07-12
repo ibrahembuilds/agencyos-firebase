@@ -15,8 +15,8 @@ import { CalendarIcon } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy, getDoc } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy, getDoc } from "@/lib/database";
 
 const eventTypeColors = {
   deadline: "bg-destructive text-destructive-foreground",
@@ -170,7 +170,7 @@ export default function Calendar() {
 
   if (isLoading) {
     return (
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <PageHeader title="Calendar" description="View project deadlines and upcoming events." />
         <div className="text-muted-foreground">Loading...</div>
       </div>
@@ -178,7 +178,7 @@ export default function Calendar() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader
         title="Calendar"
         description="View project deadlines and upcoming events."
