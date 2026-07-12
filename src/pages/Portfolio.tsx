@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { LeadCaptureForm } from "@/components/lead/LeadCaptureForm";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, getDoc, doc, addDoc, orderBy } from "firebase/firestore";
+import { db, getInstallationOwnerId } from "@/lib/database";
+import { collection, query, where, getDocs, getDoc, doc, addDoc, orderBy } from "@/lib/database";
 
 interface ProjectImage {
   id: string;
@@ -52,6 +52,12 @@ export default function Portfolio() {
   const [showContactForm, setShowContactForm] = useState(false);
   const [agencyUserId, setAgencyUserId] = useState<string | null>(null);
   const [filter, setFilter] = useState('all');
+
+  useEffect(() => {
+    getInstallationOwnerId()
+      .then(setAgencyUserId)
+      .catch((error) => console.error("Unable to load the AgencyOS owner:", error));
+  }, []);
 
   // Fetch Agency Brand Info
   const { data: brandProfile } = useQuery({
@@ -113,13 +119,6 @@ export default function Portfolio() {
     },
     enabled: !!agencyUserId
   });
-
-  // Set agency user ID from first project
-  useEffect(() => {
-    if (projects.length > 0 && !agencyUserId) {
-      setAgencyUserId(projects[0].user_id);
-    }
-  }, [projects, agencyUserId]);
 
   // Track project view
   const trackView = async (project: PublicProject) => {

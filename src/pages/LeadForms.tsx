@@ -15,8 +15,8 @@ import { Plus, Trash2, Edit, Copy, Eye, GripVertical, Check, Settings, Code, Fil
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { cn } from "@/lib/utils";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy } from "@/lib/database";
 
 // Types
 interface FormField {
@@ -298,7 +298,7 @@ export default function LeadForms() {
 
     if (isLoading) {
         return (
-            <div className="p-8">
+            <div className="p-4 md:p-8">
                 <PageHeader title="Lead Forms" description="Create and manage your custom lead capture forms." />
                 <div className="text-muted-foreground animate-pulse mt-8">Loading forms...</div>
             </div>
@@ -306,7 +306,7 @@ export default function LeadForms() {
     }
 
     return (
-        <div className="p-8 space-y-8">
+        <div className="p-4 md:p-8 space-y-8">
             <PageHeader
                 title="Lead Forms"
                 description="Easily build and manage forms to capture leads."
@@ -426,7 +426,7 @@ export default function LeadForms() {
                                         <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
                                             <div className="max-w-2xl mx-auto bg-white shadow-xl rounded-xl min-h-[600px] flex flex-col border border-border/50">
                                                 {/* Form Header Section */}
-                                                <div className="p-8 border-b bg-gradient-to-b from-white to-gray-50/50 rounded-t-xl text-center space-y-3 group hover:bg-gray-50 transition-colors cursor-text">
+                                                <div className="p-4 md:p-8 border-b bg-gradient-to-b from-white to-gray-50/50 rounded-t-xl text-center space-y-3 group hover:bg-gray-50 transition-colors cursor-text">
                                                     <Input
                                                         value={selectedForm.title}
                                                         onChange={(e) => setSelectedForm({ ...selectedForm, title: e.target.value })}

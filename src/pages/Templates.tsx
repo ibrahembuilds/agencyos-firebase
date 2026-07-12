@@ -10,8 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Plus, Trash2, Edit, FileText, FileCheck, Mail, MessageSquare } from "lucide-react";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy, writeBatch } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy, writeBatch } from "@/lib/database";
 
 interface Template {
     id: string;
@@ -165,7 +165,7 @@ export default function Templates() {
 
     if (isLoading) {
         return (
-            <div className="p-8">
+            <div className="p-4 md:p-8">
                 <PageHeader title="Templates" description="Manage your document and message templates." />
                 <div className="text-muted-foreground">Loading...</div>
             </div>
@@ -173,7 +173,7 @@ export default function Templates() {
     }
 
     return (
-        <div className="p-8">
+        <div className="p-4 md:p-8">
             <PageHeader
                 title="Templates"
                 description="Manage your document and message templates."

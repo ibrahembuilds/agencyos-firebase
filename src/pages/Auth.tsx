@@ -13,7 +13,7 @@ export default function Auth() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, registrationOpen } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -30,6 +30,11 @@ export default function Auth() {
           navigate("/");
         }
       } else {
+        if (!registrationOpen) {
+          toast.error("This AgencyOS installation already has an owner.");
+          setIsLogin(true);
+          return;
+        }
         if (!fullName.trim()) {
           toast.error("Please enter your full name");
           setLoading(false);
@@ -133,14 +138,20 @@ export default function Auth() {
 
           {/* Toggle */}
           <p className="text-center text-muted-foreground mt-6">
-            {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
-            <button
-              type="button"
-              onClick={() => setIsLogin(!isLogin)}
-              className="text-primary hover:underline font-medium"
-            >
-              {isLogin ? "Sign up" : "Sign in"}
-            </button>
+            {registrationOpen ? (
+              <>
+                {isLogin ? "First time setting up AgencyOS?" : "Already created the owner?"}{" "}
+                <button
+                  type="button"
+                  onClick={() => setIsLogin(!isLogin)}
+                  className="text-primary hover:underline font-medium"
+                >
+                  {isLogin ? "Create owner" : "Sign in"}
+                </button>
+              </>
+            ) : (
+              "This private installation accepts only its owner account."
+            )}
           </p>
         </div>
 

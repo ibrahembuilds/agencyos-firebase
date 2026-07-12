@@ -3,13 +3,12 @@ import { useNavigate } from "react-router-dom";
 import {
   User, Bell, Shield, LogOut, HelpCircle, FileText, Building2,
   Palette, Upload, Globe, Mail, Phone, MapPin, Image, FileEdit, LayoutTemplate,
-  Save, Check
+  Save, Check, Download
 } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { db, storage } from "@/lib/firebase";
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { db, uploadPublicFile } from "@/lib/database";
+import { doc, getDoc, setDoc } from "@/lib/database";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,19 +18,21 @@ import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { supabase } from "@/integrations/supabase/client";
 
 // Helper for live preview
 function hexToHsl(hex: string) {
-  let result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   if (!result) return '262.1 83.3% 57.8%'; // Default
   let r = parseInt(result[1], 16);
   let g = parseInt(result[2], 16);
   let b = parseInt(result[3], 16);
   r /= 255; g /= 255; b /= 255;
-  let max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h: number = 0, s: number, l: number = (max + min) / 2;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h: number = 0, s: number;
+  const l: number = (max + min) / 2;
   if (max == min) { h = s = 0; } else {
-    let d = max - min;
+    const d = max - min;
     s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
     switch (max) {
       case r: h = (g - b) / d + (g < b ? 6 : 0); break;
@@ -145,8 +146,6 @@ export default function Settings() {
         ...updates,
         updated_at: new Date().toISOString()
       }, { merge: true });
-
-      if (error) throw error;
     },
     onSuccess: (_, variables) => {
       // Immediate update of global state
@@ -172,11 +171,7 @@ export default function Settings() {
     try {
       const fileExt = file.name.split('.').pop();
       const fileName = `${user!.id}-logo-${Date.now()}.${fileExt}`;
-      const filePath = `logos/${fileName}`;
-
-      const storageRef = ref(storage, `brand-assets/${fileName}`);
-      await uploadBytes(storageRef, file);
-      const publicUrl = await getDownloadURL(storageRef);
+      const publicUrl = await uploadPublicFile("brand-assets", fileName, file);
 
       setBrandSettings(prev => ({ ...prev, logo_url: publicUrl }));
       await updateProfile.mutateAsync({ logo_url: publicUrl });
@@ -195,22 +190,60 @@ export default function Settings() {
     } as any);
   };
 
+  const exportAgencyData = async () => {
+    const tables = [
+      'profiles', 'clients', 'client_activity', 'leads', 'lead_services',
+      'services', 'projects', 'project_images', 'tasks', 'events', 'invoices',
+      'forms', 'templates', 'proposals', 'notifications', 'portfolio_views'
+    ];
+
+    try {
+      const results = await Promise.all(
+        tables.map(async (table) => {
+          const { data, error } = await supabase.from(table).select('*');
+          if (error) throw error;
+          return [table, data] as const;
+        })
+      );
+
+      const backup = {
+        exported_at: new Date().toISOString(),
+        agencyos_version: 'mvp-supabase',
+        data: Object.fromEntries(results),
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `agencyos-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      toast.success('Agency data exported');
+    } catch (error) {
+      console.error('Export failed:', error);
+      toast.error('Unable to export agency data');
+    }
+  };
+
   if (isLoading) {
     return (
-      <div className="p-8 flex items-center justify-center min-h-screen">
+      <div className="p-4 md:p-8 flex items-center justify-center min-h-screen">
         <div className="text-muted-foreground animate-pulse">Loading settings...</div>
       </div>
     );
   }
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8">
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Settings & Branding</h1>
           <p className="text-muted-foreground mt-1">Manage your agency's brand identity, profile, and system preferences.</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={exportAgencyData}>
+            <Download className="w-4 h-4 mr-2" /> Export
+          </Button>
           <Button variant="outline" onClick={() => signOut()}>
             <LogOut className="w-4 h-4 mr-2" /> Sign Out
           </Button>

@@ -3,8 +3,8 @@ import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { DynamicFormRenderer } from "@/components/lead/DynamicFormRenderer";
 import { Zap } from "lucide-react";
-import { db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { doc, getDoc } from "@/lib/database";
 
 interface LeadForm {
     id: string;
@@ -41,6 +41,13 @@ export default function PublicForm() {
         enabled: !!form?.user_id
     });
 
+    useEffect(() => {
+        if (form?.title) {
+            const companyName = profile?.company_name || profile?.full_name || "AgencyOS";
+            document.title = `${form.title} | ${companyName}`;
+        }
+    }, [form, profile]);
+
     if (isLoading) {
         return (
             <div className="min-h-screen bg-background flex items-center justify-center">
@@ -63,30 +70,11 @@ export default function PublicForm() {
     // Calculate HSL for primary color
     const primaryColorHsl = profile?.primary_color ? hexToHsl(profile.primary_color) : '38 92% 50%';
 
-    // Set document title
-    useEffect(() => {
-        if (form?.title) {
-            const companyName = profile?.company_name || profile?.full_name || "AgencyOS";
-            document.title = `${form.title} | ${companyName}`;
-        }
-    }, [form, profile]);
-
     return (
         <div
             className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-accent/5"
-            style={{
-                // @ts-ignore
-                '--primary': primaryColorHsl,
-            } as React.CSSProperties}
+            style={{ '--primary': primaryColorHsl } as React.CSSProperties}
         >
-            <style dangerouslySetInnerHTML={{
-                __html: `
-                    :root {
-                        --primary: ${primaryColorHsl};
-                    }
-                `}}
-            />
-
             {/* Header */}
             <header className="border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-10">
                 <div className="container max-w-4xl mx-auto px-4 py-4">
@@ -136,7 +124,7 @@ export default function PublicForm() {
 
 // Check if hexToHsl needs to be added. 
 function hexToHsl(hex: string) {
-    let result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
     if (!result) return '38 92% 50%'; // Default primary
 
     let r = parseInt(result[1], 16);
@@ -147,13 +135,14 @@ function hexToHsl(hex: string) {
     g /= 255;
     b /= 255;
 
-    let max = Math.max(r, g, b), min = Math.min(r, g, b);
-    let h: number = 0, s: number, l: number = (max + min) / 2;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h: number = 0, s: number;
+    const l: number = (max + min) / 2;
 
     if (max == min) {
         h = s = 0; // achromatic
     } else {
-        let d = max - min;
+        const d = max - min;
         s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
         switch (max) {
             case r: h = (g - b) / d + (g < b ? 6 : 0); break;

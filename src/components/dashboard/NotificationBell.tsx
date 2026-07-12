@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, updateDoc, deleteDoc, doc, orderBy, limit, writeBatch } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { collection, query, where, getDocs, updateDoc, deleteDoc, doc, orderBy, limit, writeBatch } from "@/lib/database";
 
 interface Notification {
   id: string;

@@ -14,8 +14,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProposalGenerator } from "@/components/lead/ProposalGenerator";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy, getDoc } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy, getDoc } from "@/lib/database";
 
 interface Lead {
   id: string;
@@ -152,7 +152,7 @@ export default function Leads() {
 
   if (isLoading) {
     return (
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <PageHeader title="Leads" description="Manage incoming leads and convert them to clients." />
         <div className="text-muted-foreground">Loading...</div>
       </div>
@@ -160,7 +160,7 @@ export default function Leads() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader
         title="Leads"
         description="Manage incoming leads and convert them to clients."

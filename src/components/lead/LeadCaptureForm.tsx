@@ -7,9 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { Upload, Loader2, CheckCircle } from "lucide-react";
-import { db, storage } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, orderBy } from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { db, uploadPublicFile } from "@/lib/database";
+import { collection, query, where, getDocs, addDoc, orderBy } from "@/lib/database";
 
 interface LeadCaptureFormProps {
   agencyUserId: string;
@@ -73,9 +72,7 @@ export function LeadCaptureForm({ agencyUserId, className, onSuccess, leadConfig
         setUploading(true);
         const fileExt = file.name.split(".").pop();
         const fileName = `${agencyUserId}/${Date.now()}.${fileExt}`;
-        const storageRef = ref(storage, `lead-attachments/${fileName}`);
-        await uploadBytes(storageRef, file);
-        attachmentUrl = await getDownloadURL(storageRef);
+        attachmentUrl = await uploadPublicFile("lead-attachments", fileName, file);
         setUploading(false);
       }
 

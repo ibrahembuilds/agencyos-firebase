@@ -4,8 +4,8 @@ import { formatDistanceToNow } from "date-fns";
 import { Eye, Mail, FileText, CheckCircle, AlertCircle, Clock } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, orderBy, limit, getDoc, doc } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { collection, query, where, getDocs, orderBy, limit, getDoc, doc } from "@/lib/database";
 
 interface Activity {
   id: string;

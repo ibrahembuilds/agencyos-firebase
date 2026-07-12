@@ -10,8 +10,8 @@ import { DashboardCalendar } from "@/components/dashboard/DashboardCalendar";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, orderBy, limit, getCountFromServer, getDoc, doc } from "firebase/firestore";
+import { db } from "@/lib/database";
+import { collection, query, where, getDocs, orderBy, limit, getCountFromServer, getDoc, doc } from "@/lib/database";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -130,6 +130,17 @@ export default function Dashboard() {
     enabled: !!userId
   });
 
+  const { data: events = [] } = useQuery({
+    queryKey: ['events-summary', userId],
+    queryFn: async () => {
+      if (!userId) return [];
+      const q = query(collection(db, "events"), where("user_id", "==", userId));
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map((item) => item.data());
+    },
+    enabled: !!userId
+  });
+
   const totalRevenue = invoices
     .filter((i: any) => i.status === 'paid')
     .reduce((sum: number, i: any) => sum + Number(i.amount), 0);
@@ -147,8 +158,29 @@ export default function Dashboard() {
     { title: "Completed Tasks", value: String(completedTasks), change: `${completionRate}% completion rate`, changeType: "positive" as const, icon: CheckSquare },
   ];
 
+  const calendarEvents = [
+    ...events.filter((event: any) => event.event_date).map((event: any) => ({
+      id: `event-${event.id}`,
+      title: event.title,
+      date: new Date(`${event.event_date}T00:00:00`),
+      type: event.event_type === 'deadline' ? 'deadline' as const : 'meeting' as const,
+    })),
+    ...allTasks.filter((task: any) => task.due_date && !task.completed).map((task: any) => ({
+      id: `task-${task.id}`,
+      title: task.title,
+      date: new Date(`${task.due_date}T00:00:00`),
+      type: 'task' as const,
+    })),
+    ...allProjects.filter((project: any) => project.due_date && project.status !== 'completed').map((project: any) => ({
+      id: `project-${project.id}`,
+      title: `${project.name} due`,
+      date: new Date(`${project.due_date}T00:00:00`),
+      type: 'deadline' as const,
+    })),
+  ];
+
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader
         title="Dashboard"
         description="Welcome back. Here's what's happening today."
@@ -164,9 +196,9 @@ export default function Dashboard() {
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         <div className="lg:col-span-2">
-          <RevenueChart />
+          <RevenueChart invoices={invoices} />
         </div>
-        <ProjectStatusChart />
+        <ProjectStatusChart projects={allProjects} />
       </div>
 
       {/* Stats + Task Completion */}
@@ -180,14 +212,14 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="lg:col-span-2">
-          <TaskCompletionChart />
+          <TaskCompletionChart tasks={allTasks} />
         </div>
       </div>
 
       {/* Calendar + Projects + Tasks */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Calendar */}
-        <DashboardCalendar />
+        <DashboardCalendar events={calendarEvents} />
 
         {/* Recent Projects */}
         <div>

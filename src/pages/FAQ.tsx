@@ -34,11 +34,11 @@ const faqs = [
   },
   {
     question: "Can I export my data?",
-    answer: "Data export functionality is available in Settings. You can export projects, clients, tasks, and invoices in CSV format for backup or analysis purposes."
+    answer: "Use Export in Settings to download a JSON backup containing the owner profile, clients, leads, projects, tasks, invoices, forms, templates, proposals, notifications, and activity records."
   },
   {
     question: "How do calendar events work?",
-    answer: "Calendar events are automatically created from project deadlines and task due dates. You can also manually add meetings and custom events from the Calendar page."
+    answer: "The dashboard calendar combines project deadlines, task due dates, and events. Use the Calendar page to create and manage meetings, deadlines, and custom events."
   },
   {
     question: "Is my data secure?",
@@ -72,7 +72,7 @@ function FAQItem({ question, answer }: { question: string; answer: string }) {
 
 export default function FAQ() {
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader 
         title="Frequently Asked Questions" 
         description="Find answers to common questions about using the agency dashboard."
