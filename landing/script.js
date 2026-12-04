@@ -134,9 +134,16 @@ document.querySelectorAll('.color-row button').forEach((button) => {
   });
 });
 
+// The page has no backend, so the request is sent as an email from the
+// visitor's own mail app rather than collected and silently dropped.
 document.querySelector('#demo-form')?.addEventListener('submit', (event) => {
   event.preventDefault();
-  event.currentTarget.querySelector('.form-success').classList.add('active');
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const subject = 'AgencyOS demo request';
+  const body = `Work email: ${data.get('email')}\nAgency size: ${data.get('size')}\n\nHow work moves through our agency:\n`;
+  window.location.href = `mailto:${form.dataset.contact}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  form.querySelector('.form-success').classList.add('active');
 });
 
 document.querySelector('#year').textContent = new Date().getFullYear();
