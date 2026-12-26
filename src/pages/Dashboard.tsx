@@ -62,7 +62,7 @@ function Overview({ clients, invoices }: { clients: Client[]; invoices: Invoice[
                   <Metric
                     title="Clients"
                     value={String(clients.length)}
-                    note={`${clients.filter((client) => client.status === "need_follow_up").length} need follow-up`}
+                    note={`${clients.filter((client) => client.status === "need_follow_up").length} to follow up with`}
                     icon={Users}
                     to="/clients"
                   />
@@ -76,7 +76,7 @@ function Overview({ clients, invoices }: { clients: Client[]; invoices: Invoice[
                   <Metric
                     title="Open tasks"
                     value={String(openTasks.length)}
-                    note={late.length ? `${late.length} past their due date` : "None are late"}
+                    note={late.length ? `${late.length} overdue` : "None overdue"}
                     icon={CheckSquare}
                     to="/tasks"
                   />

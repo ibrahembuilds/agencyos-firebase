@@ -57,7 +57,7 @@ export function NotificationBell() {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
+      <PopoverContent align="end" aria-label="Notifications" className="w-80 p-0">
         <div className="flex h-12 items-center justify-between border-b border-border px-3">
           <h2 className="font-semibold text-foreground">Notifications</h2>
           {unread > 0 && (

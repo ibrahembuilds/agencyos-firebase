@@ -1,282 +1,136 @@
 # AgencyOS
 
-AgencyOS is an installable operating system for digital, creative, development, marketing, and AI agencies. The target product covers the complete agency workflow: lead capture, sales, proposals, project delivery, client collaboration, invoicing, payments, and business reporting.
+Run your agency from one place that belongs to you: leads, clients, proposals, projects, tasks,
+invoices and a public portfolio. You host it, and the data stays in your own
+[Supabase](https://supabase.com) project.
 
-> **Project status: functional single-owner MVP.** The application uses Supabase for authentication, PostgreSQL data, row-level security, and file storage. Advanced roadmap modules such as electronic signatures, payment processing, and calendar synchronization are not included yet.
+![The dashboard with revenue, projects and tasks, filled with example data](docs/images/dashboard.png)
 
-## Product direction
+|                                          Proposals                                           |                       Public portfolio                        |
+| :------------------------------------------------------------------------------------------: | :-----------------------------------------------------------: |
+| ![Writing a proposal, with the finished document next to the form](docs/images/proposal.png) | ![The portfolio that visitors see](docs/images/portfolio.png) |
 
-AgencyOS is not a multi-tenant SaaS. Each installation belongs to one agency and accepts one owner account. The first account created claims the installation; later sign-ups are rejected by the application and all database access is restricted to that owner.
+## What it does
 
-The final distribution target is a simple Docker installation:
+- **Leads** arrive through your contact form, your portfolio, or forms you build yourself and can
+  embed in any website. Turn a lead into a client in one click.
+- **Clients** have a status, a board view and a log of calls, emails and meetings.
+- **Proposals** show the finished document while you write. Print them, save them as PDF, or open
+  them in your email app.
+- **Projects and tasks** have progress, budgets, priorities and due dates, all in one calendar.
+- **Invoices** are numbered for you, and overdue ones stand out.
+- **Your portfolio** shows only the projects you choose, in your own colors and with your logo.
+- **Your data** can be downloaded as one file whenever you want.
 
-```bash
-cp .env.example .env
-docker compose up -d
-```
+**What it doesn't do:** AgencyOS is for one person. It has no team accounts and no client login. It
+doesn't take payments, send email by itself, collect signatures or sync with other calendars. The
+[roadmap](docs/ROADMAP.md) shows what is planned.
 
-Docker packaging is roadmap work. The current MVP can use Supabase Cloud or a self-hosted Supabase deployment.
+## Try it on your computer
 
-## Current MVP features
-
-The following modules exist today:
-
-- Single-owner email and password authentication
-- Dashboard metrics and charts
-- Client CRM with statuses and activity notes
-- Lead database and lead-to-client conversion
-- Custom public lead forms
-- Services catalogue
-- Projects with progress, due dates, budgets, and portfolio visibility
-- Tasks linked to projects
-- Internal calendar events
-- Basic invoice records and payment status
-- Saved proposal records, printable layout, and email-client handoff
-- Reusable document templates
-- Public portfolio and project images
-- Agency branding and company settings
-- New-lead notifications
-- Complete JSON data export
-
-Some current modules are basic records or UI workflows rather than complete business systems. For example, proposal email delivery, electronic signatures, payment processing, recurring invoices, and calendar synchronization are not implemented yet.
-
-## Target feature set
-
-### Sales CRM
-
-- Custom lead pipelines and deal stages
-- Lead source, value, probability, and expected close date
-- Multiple contacts for each client company
-- Lead assignment and follow-up reminders
-- Email and WhatsApp activity timeline
-- Duplicate detection and lost-deal reasons
-- Sales forecasting and conversion reports
-
-### Proposals and contracts
-
-- Saved, versioned proposals
-- Reusable proposal and contract templates
-- Secure client links and view tracking
-- Accept, reject, comment, and revision workflow
-- Electronic signatures
-- Scope, deliverables, exclusions, and payment schedules
-- PDF generation and email delivery
-- Automatic project creation after acceptance
-
-### Project delivery
-
-- Project templates, milestones, tasks, and subtasks
-- Assignees, priorities, dependencies, and recurring work
-- Internal and client-visible comments
-- Files, deliverables, and version history
-- Time estimates and time tracking
-- Client approvals and change requests
-- Project health, risk, budget, and profitability
-- Team workload and resource allocation
-
-### Client portal
-
-- Branded client login
-- Project progress and milestones
-- Deliverable review and approval
-- Files, comments, and change requests
-- Proposals, contracts, invoices, and payments
-- Support requests and notifications
-
-### Finance
-
-- Invoice line items, taxes, discounts, and multiple currencies
-- Deposits, partial payments, and recurring invoices
-- Automatic reminders and overdue status
-- Stripe payment processing and verified webhooks
-- Expenses and contractor costs
-- Project and client profitability
-- Cash-flow and revenue reports
-- Accounting export and future Xero/QuickBooks integrations
-
-### Communication and automation
-
-- Transactional email delivery and templates
-- Gmail and Outlook integration
-- Google and Outlook Calendar synchronization
-- Slack and Microsoft Teams notifications
-- WhatsApp integration
-- Webhooks for n8n, Make, and Zapier
-- Workflow rules triggered by lead, project, approval, or payment events
-
-### Operations and administration
-
-- Global search and command menu
-- Activity and audit logs
-- Data import and export
-- Automated backups and restore process
-- Configurable currencies, taxes, date formats, and time zones
-- Email, storage, payment, and integration settings
-- Health checks, error monitoring, and structured logs
-
-## Roadmap
-
-### Phase 0 — Stabilize the MVP
-
-- [x] React, TypeScript, and Supabase application foundation
-- [x] Core CRM, project, task, form, invoice, and portfolio screens
-- [x] Clean installation and production build
-- [x] Single-owner installation claim
-- [x] PostgreSQL migration, RLS policies, and storage buckets
-- [x] Responsive navigation and premium light interface
-- [x] JSON agency data export
-- [x] Resolve blocking lint and React hook errors
-- [ ] Add unit, integration, and end-to-end test foundations
-- [x] Add continuous integration for type-checking, linting, and builds
-- [x] Align setup and architecture documentation
-
-### Phase 1 — Security hardening
-
-- [x] Add a single-owner agency installation model
-- [x] Version Supabase schema, RLS policies, indexes, and storage rules
-- [ ] Add automated database policy tests
-- [ ] Add server-side validation and an immutable audit log
-- [ ] Add rate limiting, CAPTCHA, and spam controls to public forms
-- [x] Fix portfolio and template data isolation
-
-### Phase 2 — Delivery and client portal
-
-- [ ] Milestones, assignees, dependencies, comments, and attachments
-- [ ] Time tracking and resource workload
-- [ ] Deliverables, approvals, and change requests
-- [ ] Branded client portal
-- [ ] Project templates, health, and profitability
-
-### Phase 3 — Lead-to-cash
-
-- [ ] Sales pipelines and follow-up automation
-- [x] Persisted proposal records and email-client handoff
-- [ ] Secure proposal client URLs and view tracking
-- [ ] Contracts, electronic signatures, and acceptance records
-- [ ] Complete invoicing, payments, expenses, and financial reports
-- [ ] Transactional email and payment webhooks
-
-### Phase 4 — Integrations and automation
-
-- [ ] Email and calendar synchronization
-- [ ] Slack, Teams, and WhatsApp integrations
-- [ ] Public API and outgoing webhooks
-- [ ] Visual workflow automation
-- [ ] Import/export and accounting integrations
-
-### Phase 5 — One-command self-hosting
-
-- [ ] Package the web application, API, PostgreSQL, object storage, and worker with Docker Compose
-- [x] Add first-owner database setup
-- [ ] Add a guided installation wizard
-- [ ] Add automated migrations, backups, restore, upgrades, and health checks
-- [ ] Publish deployment guides for a VPS, Coolify, Railway, and local servers
-- [ ] Package self-hosted Supabase or document connection to Supabase Cloud
-
-## Current development setup
-
-### Preview the marketing landing page
-
-The standalone sales page is located in `landing/` and uses plain HTML, CSS, and JavaScript. It can be hosted separately or connected to the main application later.
-
-For a single-file version with CSS and JavaScript embedded, open `landing/agencyos-landing.html`. Regenerate it after changing the source files with:
+You need [Node.js](https://nodejs.org) 22.12 or newer and [Docker](https://docs.docker.com/get-docker/).
 
 ```bash
-node landing/build-single-file.mjs
-```
-
-```bash
-cd landing
-python3 -m http.server 4173
-```
-
-Open `http://localhost:4173`.
-
-### Requirements
-
-- Node.js 20 or later
-- npm 10 or later
-- A Supabase project
-- Supabase CLI for migration deployment, or access to the Supabase SQL Editor
-
-### 1. Clone and install
-
-```bash
-git clone https://github.com/hemoyt/agencyos-firebase.git
+git clone https://github.com/ibrahembuilds/agencyos-firebase.git
 cd agencyos-firebase
 npm install
-```
-
-### 2. Configure Supabase
-
-Create a Supabase project, then deploy the included migration using one of these methods.
-
-For the simplest private installation, configure Supabase Authentication to allow email/password sign-up and disable email confirmation while creating the first owner. If email confirmation remains enabled, configure SMTP first and confirm the owner email before signing in.
-
-With Supabase CLI:
-
-```bash
-supabase login
-supabase link --project-ref YOUR_PROJECT_REF
-supabase db push
-```
-
-Alternatively, copy `supabase/migrations/20260712000100_initial_agencyos.sql` into the Supabase SQL Editor and run it once.
-
-Create the local environment file:
-
-```bash
-cp .env.example .env.local
-```
-
-Fill in the values:
-
-```env
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key
-```
-
-AgencyOS does not use Firebase.
-
-### 3. Create the owner
-
-Start the application and choose **Create owner**. The first registered account becomes the permanent owner of that installation. Other authenticated accounts cannot read or modify agency data.
-
-### 4. Run the application
-
-```bash
+npm run setup
 npm run dev
 ```
 
-Open `http://localhost:8080`.
+Open <http://localhost:8080> and create your account.
 
-### 5. Verify a production build
+`npm run setup` starts a Supabase of your own in Docker, creates the database and connects the app to
+it. The first time, it downloads a few GB.
+
+To look around with example data instead, run `npm run demo` before you create an account. It tells
+you how to sign in.
+
+## Put it online
+
+### 1. Create the database
+
+Create a project on [supabase.com](https://supabase.com/dashboard). Then, in this folder, after
+`npm install`:
 
 ```bash
-npm run build
-npm run preview
+npx supabase login
+npx supabase link --project-ref your-project-ref
+npx supabase db push --remote
 ```
 
-## Technology today
+The project ref is the part before `.supabase.co` in your project's address.
 
-- React 18 and TypeScript
-- Vite
-- Tailwind CSS and shadcn/ui
-- Supabase Authentication, PostgreSQL, Row Level Security, and Storage
-- TanStack Query
-- React Router
-- Recharts
+### 2. Start the app
 
-## Planned self-hosted architecture
+Copy the settings file, and fill in the project's address and its **publishable** key. You find both
+in Supabase under **Settings > API Keys**, or behind the **Connect** button.
 
-- React web application
-- Supabase/PostgreSQL database and authentication
-- Supabase Storage
-- Optional TypeScript API and background worker for integrations
-- Docker Compose deployment
-- SMTP or transactional email provider
-- Optional Stripe, calendar, messaging, and automation integrations
+```bash
+cp .env.example .env
+```
+
+Then choose where it runs:
+
+- **Your own server, with Docker:** run `docker compose up -d`. The app is on port 8080. Put a web
+  server with HTTPS, such as Caddy, in front of it.
+- **Vercel or Netlify:** import your copy of this repository and add the two values from `.env` as
+  environment variables. The build command is `npm run build` and the output folder is `dist`.
+
+### 3. Set your address, then create your account
+
+1. In Supabase, open **Authentication > URL Configuration** and set the **Site URL** to your app's
+   address, such as `https://app.youragency.com`. Add `https://app.youragency.com/**` to the redirect
+   URLs. The links in emails depend on this.
+2. **Open your app and create your account right away.** The first account owns the installation, and
+   nobody can sign up after that.
+
+Supabase asks you to confirm your email address. Without an email service of your own, it only sends
+to members of your Supabase organization, so sign up with the address you use for Supabase, or
+[connect an email service](https://supabase.com/docs/guides/auth/auth-smtp) first.
+
+Made a typo in the address? Delete the user in Supabase under **Authentication > Users** and sign up
+again. Never do that later on: it deletes everything in AgencyOS too.
+
+## Update
+
+Download a backup first, in AgencyOS under **Settings > Account and data**.
+
+```bash
+git pull
+npm install
+npx supabase db push --remote
+docker compose up -d --build
+```
+
+Vercel and Netlify build the app themselves when you update your copy of the repository. For a
+Supabase on your own computer, run `npm run setup` again.
+
+<details>
+<summary>You installed AgencyOS by pasting the first migration into the SQL Editor</summary>
+
+Supabase doesn't know yet that the first migration ran. Tell it once, before `db push`:
+
+```bash
+npx supabase migration repair --status applied 20260712000100 --remote
+```
+
+</details>
+
+## How it's built
+
+React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with TanStack Query on top of Supabase for
+sign-in, PostgreSQL and files. There is no server of its own: the browser talks to Supabase, and
+[row-level security](SECURITY.md) in the database decides who sees what.
+
+## Help and contribute
+
+- Something doesn't work, or you have an idea:
+  [open an issue](https://github.com/ibrahembuilds/agencyos-firebase/issues/new/choose).
+- You want to change the code: read [CONTRIBUTING.md](CONTRIBUTING.md).
+- You found a security problem: report it privately, as [SECURITY.md](SECURITY.md) explains.
 
 ## License
 
-The previous README referred to MIT, but this repository does not currently include a `LICENSE` file. Before distribution, choose and add an explicit license. The main options are open source, AGPL plus a commercial license, open core, or a proprietary paid self-hosting license. The choice directly affects redistribution rights and commercial value; obtain legal review before selling licenses.
+This repository has no license yet. Until its owner adds one, you may read the code, but you don't
+have permission to use, change or share it.
