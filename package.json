@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Self-hosted CRM, projects, invoices and public portfolio for a single agency. Built with React and Supabase.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"

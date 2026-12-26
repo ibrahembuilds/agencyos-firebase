@@ -1,7 +1,7 @@
 # Contributing
 
 Thank you for helping. For anything bigger than a small fix, open an issue first, so that we agree
-on the direction before you spend time on it.
+on the direction before you spend time on it. What you contribute falls under the [MIT license](LICENSE).
 
 ## Set up
 

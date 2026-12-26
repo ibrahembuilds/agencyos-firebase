@@ -132,5 +132,4 @@ sign-in, PostgreSQL and files. There is no server of its own: the browser talks 
 
 ## License
 
-This repository has no license yet. Until its owner adds one, you may read the code, but you don't
-have permission to use, change or share it.
+[MIT](LICENSE). Use it, change it and share it, also commercially, as long as you keep the license text.
