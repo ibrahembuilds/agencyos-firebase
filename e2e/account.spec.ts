@@ -12,14 +12,14 @@ test("settings reach the public pages, and typing isn't undone", async ({ browse
 
   await page.goto("/settings");
   await page.getByLabel("Agency name").fill("Northlight Studio");
-  await page.getByRole("tab", { name: "Branding" }).click();
+  await page.getByRole("link", { name: "Branding" }).click();
   // Saves the logo right away, which refreshes the settings behind the form.
   await page.getByLabel("Choose a logo").setInputFiles(IMAGE);
   await message(page, "Logo saved");
   await page.getByRole("button", { name: "Emerald" }).click();
-  await page.getByRole("tab", { name: "Public pages" }).click();
+  await page.getByRole("link", { name: "Public pages" }).click();
   await page.getByLabel("Split").check();
-  await page.getByRole("button", { name: "Save settings" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await message(page, "Settings saved");
 
   const guest = await (await browser.newContext()).newPage();
@@ -29,7 +29,7 @@ test("settings reach the public pages, and typing isn't undone", async ({ browse
   await expect(guest.getByRole("complementary")).toHaveCSS("background-color", "rgb(4, 120, 87)");
 });
 
-test("nobody else can create an account or get in", async ({ page }) => {
+test("nobody can create an account or get in uninvited", async ({ page }) => {
   await page.goto("/clients");
   await expect(page).toHaveURL(/\/auth/);
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
@@ -61,7 +61,8 @@ test("a forgotten password can be replaced", async ({ page, request }) => {
   await page.getByRole("button", { name: "Save password" }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: /Account menu/ }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await page.getByLabel("Email").fill(OWNER.email);
   await page.getByLabel("Password").fill("another-password");
   await page.getByRole("button", { name: "Sign in" }).click();

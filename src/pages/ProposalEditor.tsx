@@ -26,6 +26,7 @@ import {
   type Proposal,
   type Template,
 } from "@/data/queries";
+import { useTeam } from "@/data/team";
 import { uuid, webUrl } from "@/lib/browser";
 import { DEFAULT_PRIMARY } from "@/lib/color";
 import type { TablesInsert } from "@/lib/database.types";
@@ -141,6 +142,7 @@ const DEFAULT_INTRODUCTION =
 function Editor({ proposal, clientId, leadId, recipient, profile, templates }: EditorProps) {
   const navigate = useNavigate();
   const { money, currency } = useMoney();
+  const { isAdmin } = useTeam();
   const [form, setForm] = useState({
     title: proposal?.title ?? "Project proposal",
     introduction: proposal?.introduction ?? DEFAULT_INTRODUCTION,
@@ -249,7 +251,7 @@ function Editor({ proposal, clientId, leadId, recipient, profile, templates }: E
           </Link>
         </Button>
         <div className="flex flex-wrap gap-2">
-          {proposal && (
+          {proposal && isAdmin && (
             <ConfirmDelete
               what="this proposal"
               onConfirm={() =>

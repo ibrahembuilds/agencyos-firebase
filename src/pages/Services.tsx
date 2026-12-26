@@ -1,8 +1,9 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { ActionMenu } from "@/components/app/ActionMenu";
+import { deletion } from "@/components/app/confirmation";
 import { EmptyState } from "@/components/app/EmptyState";
-import { IconButton } from "@/components/app/IconButton";
+import { List, ListRow } from "@/components/app/ListRow";
 import { PageHeader } from "@/components/app/PageHeader";
 import { QueryState } from "@/components/app/QueryState";
 import { StatusBadge } from "@/components/app/StatusBadge";
@@ -23,10 +24,7 @@ export default function Services() {
 
   return (
     <>
-      <PageHeader
-        title="Services"
-        description="What you offer. Shown in your portfolio and on your contact form."
-      >
+      <PageHeader title="Services" description="Shown in your portfolio and on your contact form.">
         <Button onClick={() => setEditing(null)} disabled={!services.data}>
           <Plus /> Add service
         </Button>
@@ -43,43 +41,38 @@ export default function Services() {
               </Button>
             </EmptyState>
           ) : (
-            <ul className="panel animate-slide-up divide-y">
-              {services.map((service) => {
-                const price = range(service.price_from, service.price_to);
-                return (
-                  <li key={service.id} className="flex items-start gap-4 p-5">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-base text-foreground">{service.name}</h2>
-                        {!service.is_active && <StatusBadge tone="gray">Hidden</StatusBadge>}
-                      </div>
-                      {service.description && (
-                        <p className="mt-1 text-sm text-muted-foreground">{service.description}</p>
-                      )}
-                      {price && <p className="mt-1 text-sm font-medium text-foreground">{price}</p>}
-                    </div>
-                    <div className="flex">
-                      <IconButton
-                        label={`Edit ${service.name}`}
-                        icon={Pencil}
-                        onClick={() => setEditing(service)}
-                      />
-                      <ConfirmDelete
-                        what={`the service ${service.name}`}
-                        consequence="Leads that chose it no longer show it. To only hide it from visitors, edit it instead."
-                        onConfirm={() => remove.mutate(service.id)}
-                      >
-                        <IconButton
-                          label={`Delete ${service.name}`}
-                          icon={Trash2}
-                          className="text-destructive"
-                        />
-                      </ConfirmDelete>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <List>
+              {services.map((service) => (
+                <ListRow
+                  key={service.id}
+                  title={service.name}
+                  subtitle={service.description}
+                  onOpen={() => setEditing(service)}
+                  menu={
+                    <ActionMenu
+                      of={service.name}
+                      actions={[
+                        { label: "Edit", icon: Pencil, onSelect: () => setEditing(service) },
+                        {
+                          label: "Delete",
+                          icon: Trash2,
+                          confirm: deletion(
+                            `the service ${service.name}`,
+                            "Leads that chose it no longer show it. To only hide it from visitors, edit it instead.",
+                          ),
+                          onSelect: () => remove.mutate(service.id),
+                        },
+                      ]}
+                    />
+                  }
+                >
+                  {!service.is_active && <StatusBadge tone="gray">Hidden</StatusBadge>}
+                  <span className="text-muted-foreground">
+                    {range(service.price_from, service.price_to)}
+                  </span>
+                </ListRow>
+              ))}
+            </List>
           )
         }
       </QueryState>

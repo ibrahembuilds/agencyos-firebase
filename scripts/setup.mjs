@@ -10,6 +10,13 @@ const docker = spawnSync("docker", ["info"], { stdio: "ignore" });
 if (docker.error) fail("Docker isn't installed. Get it at https://docs.docker.com/get-docker/");
 if (docker.status !== 0) fail("Docker isn't running. Start it, then run this again.");
 
+// One that is already running keeps the settings it was started with, which an update of
+// AgencyOS may have changed. Stopping it keeps the data.
+if (localSupabase()) {
+  console.log("Supabase is running already. Restarting it, to use the current settings.\n");
+  if (!run("npx", ["supabase", "stop"])) fail("Supabase didn't stop. The reason is above.");
+}
+
 console.log("Starting Supabase. The first time, this downloads a few GB.\n");
 if (!run("npx", ["supabase", "start"])) fail("Supabase didn't start. The reason is above.");
 

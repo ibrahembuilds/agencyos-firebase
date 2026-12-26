@@ -1,222 +1,246 @@
-import { CheckSquare, DollarSign, FolderKanban, Users, type LucideIcon } from "lucide-react";
-import { useState } from "react";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import { List, ListRow } from "@/components/app/ListRow";
 import { PageHeader } from "@/components/app/PageHeader";
 import { QueryState } from "@/components/app/QueryState";
-import { StatusBadge } from "@/components/app/StatusBadge";
-import { ProjectStatusChart, RevenueChart, TaskProgressChart } from "@/components/dashboard/charts";
-import { ItemType, MonthGrid } from "@/components/dashboard/MonthGrid";
-import { TaskCheckbox } from "@/components/dashboard/TaskCheckbox";
+import { ItemType } from "@/components/dashboard/MonthGrid";
+import { RevenueChart } from "@/components/dashboard/RevenueChart";
+import { TaskDialog } from "@/components/tasks/TaskDialog";
+import { TaskRow } from "@/components/tasks/TaskRow";
 import { Progress } from "@/components/ui/progress";
 import { useCalendarItems } from "@/data/calendar";
 import { useMoney } from "@/data/profile";
-import { useClients, useInvoices, type Client, type Invoice } from "@/data/queries";
+import {
+  useClients,
+  useInvoices,
+  useLeads,
+  useProjects,
+  useTasks,
+  type Invoice,
+} from "@/data/queries";
+import { useTeam } from "@/data/team";
 import { formatDay, today } from "@/lib/dates";
 import { invoiceStatus } from "@/lib/invoices";
-import { PRIORITY, PROJECT_STATUS, statusOf } from "@/lib/statuses";
 
 export default function Dashboard() {
-  const clients = useClients();
-  const invoices = useInvoices();
+  const { isAdmin } = useTeam();
   return (
     <>
-      <PageHeader title="Dashboard" description="Here's where things stand today." />
-      <QueryState query={clients}>
-        {(clients) => (
-          <QueryState query={invoices}>
-            {(invoices) => <Overview clients={clients} invoices={invoices} />}
-          </QueryState>
-        )}
-      </QueryState>
+      <PageHeader title="Dashboard" />
+      <div className="animate-slide-up space-y-8">
+        <Metrics />
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="space-y-8">
+            <NextTasks />
+            <ActiveProjects />
+            {isAdmin && <Revenue />}
+          </div>
+          <ComingUp />
+        </div>
+      </div>
     </>
   );
 }
 
 const sum = (invoices: Invoice[]) => invoices.reduce((total, { amount }) => total + amount, 0);
 
-function Overview({ clients, invoices }: { clients: Client[]; invoices: Invoice[] }) {
+/** What may need attention, each leading to where that can be given. */
+function Metrics() {
+  const { isAdmin, isShared, me } = useTeam();
   const { money } = useMoney();
-  const { items, tasks, projects } = useCalendarItems();
+  const leads = useLeads();
+  const clients = useClients();
+  const tasks = useTasks();
+  const invoices = useInvoices(isAdmin);
 
   return (
-    <QueryState query={projects}>
-      {(projects) => (
-        <QueryState query={tasks}>
-          {(tasks) => {
-            const unpaid = invoices.filter((invoice) => invoiceStatus(invoice) !== "paid");
-            const overdue = unpaid.filter((invoice) => invoiceStatus(invoice) === "overdue");
-            const openTasks = tasks.filter((task) => !task.completed);
-            const late = openTasks.filter((task) => task.due_date && task.due_date < today());
-            const active = projects.filter((project) => project.status === "active");
-
-            return (
-              <div className="animate-slide-up space-y-6">
-                <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
-                  <Metric
-                    title="Revenue"
-                    value={money(sum(invoices.filter((invoice) => invoice.status === "paid")))}
-                    note={`${money(sum(unpaid))} still to be paid${overdue.length ? `, ${overdue.length} overdue` : ""}`}
-                    icon={DollarSign}
-                    to="/invoices"
-                  />
-                  <Metric
-                    title="Clients"
-                    value={String(clients.length)}
-                    note={`${clients.filter((client) => client.status === "need_follow_up").length} to follow up with`}
-                    icon={Users}
-                    to="/clients"
-                  />
-                  <Metric
-                    title="Active projects"
-                    value={String(active.length)}
-                    note={`${projects.length} in total`}
-                    icon={FolderKanban}
-                    to="/projects"
-                  />
-                  <Metric
-                    title="Open tasks"
-                    value={String(openTasks.length)}
-                    note={late.length ? `${late.length} overdue` : "None overdue"}
-                    icon={CheckSquare}
-                    to="/tasks"
-                  />
-                </div>
-
-                <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-4">
-                  <div className="grid lg:col-span-2">
-                    <RevenueChart invoices={invoices} />
-                  </div>
-                  <ProjectStatusChart projects={projects} />
-                  <TaskProgressChart tasks={tasks} />
-                </div>
-
-                <div className="grid items-start gap-6 lg:grid-cols-3">
-                  <CalendarPanel items={items} />
-
-                  <List title="Recent projects" to="/projects" empty="No projects yet.">
-                    {projects.slice(0, 4).map((project) => {
-                      const status = statusOf(PROJECT_STATUS, project.status);
-                      return (
-                        <li key={project.id} className="space-y-3 p-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="truncate font-medium text-foreground">{project.name}</p>
-                              <p className="truncate text-sm text-muted-foreground">
-                                {project.client?.company || project.client?.name || "No client"}
-                                {project.due_date &&
-                                  ` · due ${formatDay(project.due_date, "MMM d")}`}
-                              </p>
-                            </div>
-                            <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-                          </div>
-                          <Progress
-                            value={project.progress}
-                            aria-label={`${project.name}: ${project.progress}% done`}
-                            className="h-2"
-                          />
-                        </li>
-                      );
-                    })}
-                  </List>
-
-                  <List title="Next tasks" to="/tasks" empty="Nothing left to do.">
-                    {openTasks.slice(0, 5).map((task) => {
-                      const priority = statusOf(PRIORITY, task.priority);
-                      return (
-                        <li key={task.id} className="flex items-center gap-3 p-4">
-                          <TaskCheckbox task={task} />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate font-medium text-foreground">{task.title}</p>
-                            <p className="truncate text-sm text-muted-foreground">
-                              {task.project?.name ?? "No project"}
-                              {task.due_date && ` · due ${formatDay(task.due_date, "MMM d")}`}
-                            </p>
-                          </div>
-                          <StatusBadge tone={priority.tone}>{priority.label}</StatusBadge>
-                        </li>
-                      );
-                    })}
-                  </List>
-                </div>
-              </div>
-            );
+    <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <Metric title="New leads" to="/leads" query={leads}>
+        {(leads) => {
+          const fresh = leads.filter((lead) => lead.status === "new").length;
+          return [String(fresh), `${leads.length} in total`];
+        }}
+      </Metric>
+      <Metric title="Clients to follow up" to="/clients" query={clients}>
+        {(clients) => {
+          const waiting = clients.filter((client) => client.status === "need_follow_up").length;
+          return [String(waiting), `${clients.length} in total`];
+        }}
+      </Metric>
+      <Metric title={isShared ? "Your open tasks" : "Open tasks"} to="/tasks" query={tasks}>
+        {(tasks) => {
+          const open = tasks.filter(
+            (task) => !task.completed && (!isShared || task.assigned_to === me?.user_id),
+          );
+          const late = open.filter((task) => task.due_date && task.due_date < today()).length;
+          return [String(open.length), late ? `${late} overdue` : "None overdue"];
+        }}
+      </Metric>
+      {isAdmin && (
+        <Metric title="To be paid" to="/invoices" query={invoices}>
+          {(invoices) => {
+            const unpaid = invoices.filter((invoice) => invoice.status !== "paid");
+            const late = unpaid.filter((invoice) => invoiceStatus(invoice) === "overdue").length;
+            return [money(sum(unpaid)), late ? `${late} overdue` : "None overdue"];
           }}
+        </Metric>
+      )}
+    </dl>
+  );
+}
+
+interface MetricProps<T> {
+  title: string;
+  to: string;
+  query: UseQueryResult<T>;
+  children: (data: T) => [value: string, note: string];
+}
+
+function Metric<T>({ title, to, query, children }: MetricProps<T>) {
+  const [value, note] = query.data === undefined ? ["–", " "] : children(query.data);
+  return (
+    <div className="panel relative p-4 transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-muted/60">
+      <dt className="text-sm text-muted-foreground">
+        <Link to={to} className="after:absolute after:inset-0 focus-visible:outline-none">
+          {title}
+        </Link>
+      </dt>
+      <dd className="mt-1 truncate text-2xl font-semibold tabular-nums text-foreground">{value}</dd>
+      <dd className="text-xs text-muted-foreground">{note}</dd>
+    </div>
+  );
+}
+
+function NextTasks() {
+  const tasks = useTasks();
+  const { me, isShared } = useTeam();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = tasks.data?.find((task) => task.id === openId);
+  return (
+    <Panel title={isShared ? "Your next tasks" : "Next tasks"} to="/tasks">
+      <QueryState query={tasks}>
+        {(tasks) => {
+          const next = tasks.filter(
+            (task) => !task.completed && (!isShared || task.assigned_to === me?.user_id),
+          );
+          if (next.length === 0) return <Nothing>Nothing left to do.</Nothing>;
+          return (
+            <List>
+              {next.slice(0, 6).map((task) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  hide="assignee"
+                  onOpen={() => setOpenId(task.id)}
+                />
+              ))}
+            </List>
+          );
+        }}
+      </QueryState>
+      {open && <TaskDialog task={open} onClose={() => setOpenId(null)} />}
+    </Panel>
+  );
+}
+
+function ActiveProjects() {
+  const projects = useProjects();
+  return (
+    <Panel title="Active projects" to="/projects">
+      <QueryState query={projects}>
+        {(projects) => {
+          const active = projects.filter((project) => project.status === "active");
+          if (active.length === 0) return <Nothing>No active projects.</Nothing>;
+          return (
+            <List>
+              {active.slice(0, 5).map((project) => (
+                <ListRow
+                  key={project.id}
+                  title={project.name}
+                  subtitle={project.client?.company || project.client?.name || "No client"}
+                  to={`/projects/${project.id}`}
+                >
+                  {project.due_date && (
+                    <span className="text-muted-foreground">
+                      Due {formatDay(project.due_date, "MMM d")}
+                    </span>
+                  )}
+                  <Progress
+                    value={project.progress}
+                    aria-label={`${project.name}: ${project.progress}% done`}
+                    className="h-1.5 w-24"
+                  />
+                </ListRow>
+              ))}
+            </List>
+          );
+        }}
+      </QueryState>
+    </Panel>
+  );
+}
+
+function ComingUp() {
+  const { items, events } = useCalendarItems();
+  const next = items.filter((item) => item.day >= today()).slice(0, 7);
+  return (
+    <Panel title="Coming up" to="/calendar">
+      <QueryState query={events}>
+        {() =>
+          next.length === 0 ? (
+            <Nothing>Nothing planned.</Nothing>
+          ) : (
+            <ul className="panel divide-y text-sm">
+              {next.map((item) => (
+                <li key={item.key} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-foreground">{item.title}</p>
+                    <p className="text-muted-foreground">
+                      {item.day === today() ? "Today" : formatDay(item.day, "EEE, MMM d")}
+                    </p>
+                  </div>
+                  <ItemType type={item.type} />
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </QueryState>
+    </Panel>
+  );
+}
+
+function Revenue() {
+  const invoices = useInvoices();
+  return (
+    <Panel title="Paid invoices by month" to="/invoices">
+      <div className="panel p-4">
+        <QueryState query={invoices}>
+          {(invoices) => <RevenueChart invoices={invoices} />}
         </QueryState>
-      )}
-    </QueryState>
-  );
-}
-
-interface MetricProps {
-  title: string;
-  value: string;
-  note: string;
-  icon: LucideIcon;
-  to: string;
-}
-
-function Metric({ title, value, note, icon: Icon, to }: MetricProps) {
-  return (
-    <Link
-      to={to}
-      className="panel flex justify-between gap-4 p-4 transition-shadow hover:shadow-md sm:p-6"
-    >
-      <div className="min-w-0 space-y-1">
-        <p className="text-sm text-muted-foreground">{title}</p>
-        <p className="truncate text-2xl font-semibold sm:text-3xl text-foreground">{value}</p>
-        <p className="text-sm text-muted-foreground">{note}</p>
       </div>
-      <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 sm:flex">
-        <Icon aria-hidden className="h-6 w-6 text-primary" />
-      </span>
-    </Link>
+    </Panel>
   );
 }
 
-function CalendarPanel({ items }: { items: ReturnType<typeof useCalendarItems>["items"] }) {
-  const [day, setDay] = useState(today());
-  const onDay = items.filter((item) => item.day === day);
+function Panel({ title, to, children }: { title: string; to: string; children: ReactNode }) {
   return (
-    <section className="panel p-6">
-      <MonthGrid items={items} selected={day} onSelect={setDay} />
-      <h3 className="mb-2 mt-4 text-sm text-foreground">{formatDay(day)}</h3>
-      {onDay.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nothing on this day.</p>
-      ) : (
-        <ul className="space-y-2">
-          {onDay.map((item) => (
-            <li key={item.key} className="flex justify-between gap-3 text-sm text-foreground">
-              {item.title}
-              <ItemType type={item.type} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-interface ListProps {
-  title: string;
-  to: string;
-  empty: string;
-  children: React.ReactNode[];
-}
-
-function List({ title, to, empty, children }: ListProps) {
-  return (
-    <section className="panel">
-      <div className="flex items-center justify-between border-b p-4">
-        <h2 className="text-lg text-foreground">{title}</h2>
-        <Link to={to} className="text-sm text-primary hover:underline">
-          See all<span className="sr-only"> {title.toLowerCase()}</span>
+    <section>
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-sm text-foreground">{title}</h2>
+        <Link
+          to={to}
+          className="text-sm text-muted-foreground hover:text-foreground hover:underline"
+        >
+          See all<span className="sr-only">: {title.toLowerCase()}</span>
         </Link>
       </div>
-      {children.length === 0 ? (
-        <p className="p-6 text-center text-muted-foreground">{empty}</p>
-      ) : (
-        <ul className="divide-y">{children}</ul>
-      )}
+      {children}
     </section>
   );
+}
+
+function Nothing({ children }: { children: ReactNode }) {
+  return <p className="panel p-6 text-center text-sm text-muted-foreground">{children}</p>;
 }

@@ -16,6 +16,8 @@ interface FormDialogProps {
   onSubmit: () => void;
   onClose: () => void;
   children: ReactNode;
+  /** Shown below the form, for things that are saved separately. */
+  after?: ReactNode;
 }
 
 /** A dialog around a form. Render it only while it should be open. */
@@ -27,6 +29,7 @@ export function FormDialog({
   onSubmit,
   onClose,
   children,
+  after,
 }: FormDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -47,6 +50,7 @@ export function FormDialog({
             {pending ? "Saving…" : submitLabel}
           </Button>
         </form>
+        {after}
       </DialogContent>
     </Dialog>
   );

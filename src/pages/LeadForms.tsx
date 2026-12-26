@@ -1,8 +1,9 @@
 import { Code2, ExternalLink, Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link } from "react-router";
-import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { ActionMenu } from "@/components/app/ActionMenu";
+import { deletion } from "@/components/app/confirmation";
 import { EmptyState } from "@/components/app/EmptyState";
-import { IconButton } from "@/components/app/IconButton";
+import { List, ListRow } from "@/components/app/ListRow";
 import { PageHeader } from "@/components/app/PageHeader";
 import { QueryState } from "@/components/app/QueryState";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export default function LeadForms() {
     <>
       <PageHeader
         title="Lead forms"
-        description="Your own forms, to share as a link or place on your website."
+        description="Your own forms, to share as a link or to put on your website."
       >
         {newForm}
       </PageHeader>
@@ -53,76 +54,58 @@ export default function LeadForms() {
               </Button>
             </EmptyState>
           ) : (
-            <ul className="grid animate-slide-up gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <List>
               {forms.map((form) => {
                 const count = readFields(form.fields).length;
                 return (
-                  <li key={form.id} className="panel flex flex-col gap-4 p-5">
-                    <div className="flex-1">
-                      <h2 className="text-base text-foreground">{form.title}</h2>
-                      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                        {form.description || `${count} ${count === 1 ? "question" : "questions"}`}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
+                  <ListRow
+                    key={form.id}
+                    title={form.title}
+                    subtitle={`${count} ${count === 1 ? "question" : "questions"}`}
+                    to={`/lead-forms/${form.id}`}
+                    menu={
+                      <ActionMenu
+                        of={form.title}
+                        actions={[
+                          { label: "Open the form", icon: ExternalLink, href: formUrl(form.id) },
+                          {
+                            label: "Copy link",
+                            icon: Link2,
+                            onSelect: () => void copyText(formUrl(form.id), "Link copied"),
+                          },
+                          {
+                            label: "Copy embed code",
+                            icon: Code2,
+                            onSelect: () => void copyText(embedCode(form.id), "Embed code copied"),
+                          },
+                          { label: "Edit", icon: Pencil, to: `/lead-forms/${form.id}` },
+                          {
+                            label: "Delete",
+                            icon: Trash2,
+                            confirm: deletion(
+                              `the form ${form.title}`,
+                              "Its link stops working. Leads you already received stay.",
+                            ),
+                            onSelect: () => remove.mutate(form.id),
+                          },
+                        ]}
+                      />
+                    }
+                  >
+                    <span className="relative z-10 flex items-center gap-2">
                       <Switch
                         id={`open-${form.id}`}
                         checked={form.is_active}
                         onCheckedChange={(is_active) => update.mutate({ id: form.id, is_active })}
                       />
-                      <Label htmlFor={`open-${form.id}`}>
+                      <Label htmlFor={`open-${form.id}`} className="w-28 font-normal">
                         {form.is_active ? "Open for answers" : "Closed"}
                       </Label>
-                    </div>
-                    <div className="-mx-2 -mb-2 flex border-t pt-2">
-                      <IconButton
-                        label={`Copy the link to ${form.title}`}
-                        icon={Link2}
-                        onClick={() => void copyText(formUrl(form.id), "Link copied")}
-                      />
-                      <IconButton
-                        label={`Copy the code to embed ${form.title}`}
-                        icon={Code2}
-                        onClick={() => void copyText(embedCode(form.id), "Embed code copied")}
-                      />
-                      <Button asChild variant="ghost" size="icon" className="h-9 w-9">
-                        <a
-                          href={formUrl(form.id)}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`Open ${form.title}`}
-                          title="Open"
-                          className="text-muted-foreground"
-                        >
-                          <ExternalLink />
-                        </a>
-                      </Button>
-                      <Button asChild variant="ghost" size="icon" className="ml-auto h-9 w-9">
-                        <Link
-                          to={`/lead-forms/${form.id}`}
-                          aria-label={`Edit ${form.title}`}
-                          title="Edit"
-                          className="text-muted-foreground"
-                        >
-                          <Pencil />
-                        </Link>
-                      </Button>
-                      <ConfirmDelete
-                        what={`the form ${form.title}`}
-                        consequence="Its link stops working. Leads you already received stay."
-                        onConfirm={() => remove.mutate(form.id)}
-                      >
-                        <IconButton
-                          label={`Delete ${form.title}`}
-                          icon={Trash2}
-                          className="text-destructive"
-                        />
-                      </ConfirmDelete>
-                    </div>
-                  </li>
+                    </span>
+                  </ListRow>
                 );
               })}
-            </ul>
+            </List>
           )
         }
       </QueryState>

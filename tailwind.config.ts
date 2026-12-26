@@ -24,13 +24,6 @@ export default {
         accent: pair("accent"),
         popover: pair("popover"),
         card: pair("card"),
-        sidebar: {
-          DEFAULT: color("sidebar-background"),
-          foreground: color("sidebar-foreground"),
-          accent: color("sidebar-accent"),
-          "accent-foreground": color("sidebar-accent-foreground"),
-          border: color("sidebar-border"),
-        },
       },
       borderRadius: {
         lg: "var(--radius)",

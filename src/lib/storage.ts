@@ -46,7 +46,7 @@ export async function removeImage(bucket: PublicBucket, publicUrl: string) {
   if (error) throw error;
 }
 
-/** Uploads a visitor's file. Only the owner can read it back. */
+/** Uploads a visitor's file. Only the team can read it back. */
 export async function uploadAttachment(attachment: File): Promise<string> {
   const { extension, file } = prepare(attachment, ATTACHMENT_EXTENSIONS, 10);
   const path = `incoming/${uuid()}.${extension}`;

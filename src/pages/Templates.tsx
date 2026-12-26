@@ -1,8 +1,9 @@
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { ActionMenu } from "@/components/app/ActionMenu";
+import { deletion } from "@/components/app/confirmation";
 import { EmptyState } from "@/components/app/EmptyState";
-import { IconButton } from "@/components/app/IconButton";
+import { List, ListRow } from "@/components/app/ListRow";
 import { PageHeader } from "@/components/app/PageHeader";
 import { QueryState } from "@/components/app/QueryState";
 import { StatusBadge } from "@/components/app/StatusBadge";
@@ -50,7 +51,10 @@ export default function Templates() {
 
   return (
     <>
-      <PageHeader title="Templates" description="Text you use again and again.">
+      <PageHeader
+        title="Templates"
+        description="Pick proposal templates while writing a proposal. Copy the others anywhere."
+      >
         <Button onClick={() => setEditing(null)}>
           <Plus /> New template
         </Button>
@@ -74,43 +78,39 @@ export default function Templates() {
               </Button>
             </EmptyState>
           ) : (
-            <ul className="grid animate-slide-up gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <List>
               {templates.map((template) => (
-                <li key={template.id} className="panel flex flex-col gap-3 p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <h2 className="text-base text-foreground">{template.title}</h2>
-                    <StatusBadge tone="gray">
-                      {TYPES.find((type) => type.value === template.type)?.label ?? template.type}
-                    </StatusBadge>
-                  </div>
-                  <p className="line-clamp-4 flex-1 whitespace-pre-line text-sm text-muted-foreground">
-                    {template.content || "Empty"}
-                  </p>
-                  <div className="-mb-2 -mr-2 flex justify-end">
-                    <IconButton
-                      label={`Copy ${template.title}`}
-                      icon={Copy}
-                      onClick={() => void copyText(template.content)}
+                <ListRow
+                  key={template.id}
+                  title={template.title}
+                  subtitle={template.content || "Empty"}
+                  onOpen={() => setEditing(template)}
+                  menu={
+                    <ActionMenu
+                      of={template.title}
+                      actions={[
+                        {
+                          label: "Copy text",
+                          icon: Copy,
+                          onSelect: () => void copyText(template.content),
+                        },
+                        { label: "Edit", icon: Pencil, onSelect: () => setEditing(template) },
+                        {
+                          label: "Delete",
+                          icon: Trash2,
+                          confirm: deletion(`the template ${template.title}`),
+                          onSelect: () => remove.mutate(template.id),
+                        },
+                      ]}
                     />
-                    <IconButton
-                      label={`Edit ${template.title}`}
-                      icon={Pencil}
-                      onClick={() => setEditing(template)}
-                    />
-                    <ConfirmDelete
-                      what={`the template ${template.title}`}
-                      onConfirm={() => remove.mutate(template.id)}
-                    >
-                      <IconButton
-                        label={`Delete ${template.title}`}
-                        icon={Trash2}
-                        className="text-destructive"
-                      />
-                    </ConfirmDelete>
-                  </div>
-                </li>
+                  }
+                >
+                  <StatusBadge tone="gray">
+                    {TYPES.find((type) => type.value === template.type)?.label ?? template.type}
+                  </StatusBadge>
+                </ListRow>
               ))}
-            </ul>
+            </List>
           )
         }
       </QueryState>

@@ -1,44 +1,84 @@
 import {
-  Briefcase,
   CalendarDays,
   CheckSquare,
-  CircleHelp,
   FileSignature,
   FolderKanban,
-  Globe,
   Inbox,
   LayoutDashboard,
-  LayoutTemplate,
   Receipt,
   Settings,
-  TextCursorInput,
   Users,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
-interface NavItem {
+export interface NavItem {
   title: string;
   to: string;
   icon: LucideIcon;
+  adminOnly?: boolean;
+  /** Other addresses that belong to the same item. */
+  also?: string[];
 }
 
-export const mainNav: NavItem[] = [
-  { title: "Dashboard", to: "/", icon: LayoutDashboard },
-  { title: "Leads", to: "/leads", icon: Inbox },
-  { title: "Lead forms", to: "/lead-forms", icon: TextCursorInput },
-  { title: "Clients", to: "/clients", icon: Users },
-  { title: "Proposals", to: "/proposals", icon: FileSignature },
-  { title: "Projects", to: "/projects", icon: FolderKanban },
-  { title: "Tasks", to: "/tasks", icon: CheckSquare },
-  { title: "Calendar", to: "/calendar", icon: CalendarDays },
-  { title: "Invoices", to: "/invoices", icon: Receipt },
-  { title: "Services", to: "/services", icon: Briefcase },
-  { title: "Templates", to: "/templates", icon: LayoutTemplate },
+/** The pages under Settings, in the order of its own menu. */
+export const settingsNav = [
+  { title: "Agency", to: "/settings" },
+  { title: "Branding", to: "/settings/branding" },
+  { title: "Public pages", to: "/settings/public-pages" },
+  { title: "Documents", to: "/settings/documents" },
+  { title: "Services", to: "/services" },
+  { title: "Lead forms", to: "/lead-forms" },
+  { title: "Templates", to: "/templates" },
+  { title: "Backup", to: "/settings/backup" },
 ];
 
-export const secondaryNav: NavItem[] = [
-  { title: "Settings", to: "/settings", icon: Settings },
-  { title: "Help", to: "/help", icon: CircleHelp },
+export const navigation: { title?: string; items: NavItem[] }[] = [
+  { items: [{ title: "Dashboard", to: "/", icon: LayoutDashboard }] },
+  {
+    title: "Clients",
+    items: [
+      { title: "Leads", to: "/leads", icon: Inbox },
+      { title: "Clients", to: "/clients", icon: Users },
+      { title: "Proposals", to: "/proposals", icon: FileSignature },
+      { title: "Invoices", to: "/invoices", icon: Receipt, adminOnly: true },
+    ],
+  },
+  {
+    title: "Work",
+    items: [
+      { title: "Projects", to: "/projects", icon: FolderKanban },
+      { title: "Tasks", to: "/tasks", icon: CheckSquare },
+      { title: "Calendar", to: "/calendar", icon: CalendarDays },
+    ],
+  },
+  {
+    title: "Agency",
+    items: [
+      { title: "Team", to: "/team", icon: UsersRound },
+      {
+        title: "Settings",
+        to: "/settings",
+        icon: Settings,
+        adminOnly: true,
+        also: ["/services", "/lead-forms", "/templates"],
+      },
+    ],
+  },
 ];
 
-export const portfolioLink = { title: "View portfolio", to: "/portfolio", icon: Globe };
+const PAGE_TITLES = [
+  ...navigation.flatMap(({ items }) => items),
+  ...settingsNav,
+  { title: "Your account", to: "/account" },
+  { title: "Help", to: "/help" },
+];
+
+/** The title of the page at an address, by the longest match. */
+export const pageTitle = (pathname: string) =>
+  PAGE_TITLES.filter(({ to }) => to !== "/" && isWithin(pathname, to)).sort(
+    (a, b) => b.to.length - a.to.length,
+  )[0]?.title ?? "Dashboard";
+
+export const isWithin = (pathname: string, to: string) =>
+  pathname === to || pathname.startsWith(`${to}/`);

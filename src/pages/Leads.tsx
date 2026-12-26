@@ -11,9 +11,10 @@ import {
   Wallet,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 import { EmptyState } from "@/components/app/EmptyState";
+import { Filter } from "@/components/app/Filter";
+import { List, ListRow } from "@/components/app/ListRow";
 import { PageHeader } from "@/components/app/PageHeader";
 import { QueryState } from "@/components/app/QueryState";
 import { StatusBadge } from "@/components/app/StatusBadge";
@@ -30,6 +31,7 @@ import {
 import { useUpdate } from "@/data/crud";
 import { useMoney } from "@/data/profile";
 import { useLeads, type Lead } from "@/data/queries";
+import { useTeam } from "@/data/team";
 import { copyText } from "@/lib/browser";
 import { formatDay } from "@/lib/dates";
 import { LEAD_STATUS, statusOf, statusOptions } from "@/lib/statuses";
@@ -44,15 +46,12 @@ export default function Leads() {
 
   return (
     <>
-      <PageHeader title="Leads" description="People who got in touch through your website.">
+      <PageHeader title="Leads">
         <Button
           variant="outline"
           onClick={() => void copyText(contactLink, "Contact form link copied")}
         >
           Copy contact form link
-        </Button>
-        <Button asChild variant="outline">
-          <Link to="/lead-forms">Manage forms</Link>
         </Button>
       </PageHeader>
 
@@ -75,36 +74,26 @@ export default function Leads() {
           const shown = leads.filter((lead) => !filter || lead.status === filter);
           return (
             <>
-              <div role="group" aria-label="Filter by status" className="mb-6 flex flex-wrap gap-2">
-                {[{ value: "", label: "All" }, ...statusOptions(LEAD_STATUS)].map(
-                  ({ value, label }) => {
-                    const count = value
-                      ? leads.filter((lead) => lead.status === value).length
-                      : leads.length;
-                    return (
-                      <Button
-                        key={value}
-                        size="sm"
-                        variant={filter === value ? "default" : "outline"}
-                        aria-pressed={filter === value}
-                        onClick={() => setFilter(value)}
-                      >
-                        {label} <span className="opacity-70">{count}</span>
-                      </Button>
-                    );
-                  },
+              <Filter
+                label="Filter by status"
+                value={filter}
+                onChange={setFilter}
+                options={[{ value: "", label: "All" }, ...statusOptions(LEAD_STATUS)].map(
+                  (option) => ({
+                    ...option,
+                    count: leads.filter((lead) => !option.value || lead.status === option.value)
+                      .length,
+                  }),
                 )}
-              </div>
+              />
               {shown.length === 0 ? (
                 <EmptyState title="No leads with this status" />
               ) : (
-                <ul className="animate-slide-up space-y-4">
+                <List>
                   {shown.map((lead) => (
-                    <li key={lead.id}>
-                      <LeadRow lead={lead} onOpen={() => setOpenId(lead.id)} />
-                    </li>
+                    <LeadRow key={lead.id} lead={lead} onOpen={() => setOpenId(lead.id)} />
                   ))}
-                </ul>
+                </List>
               )}
             </>
           );
@@ -126,26 +115,19 @@ function LeadRow({ lead, onOpen }: { lead: Lead; onOpen: () => void }) {
   const status = statusOf(LEAD_STATUS, lead.status);
   const budget = range(lead.budget_min, lead.budget_max);
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="panel flex w-full items-start justify-between gap-4 p-5 text-left transition-shadow hover:shadow-md"
+    <ListRow
+      title={lead.name}
+      subtitle={lead.company ? `${lead.company} · ${lead.email}` : lead.email}
+      onOpen={onOpen}
     >
-      <span className="min-w-0 space-y-2">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-foreground">{lead.name}</span>
-          <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-        </span>
-        <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <Detail icon={<Mail />}>{lead.email}</Detail>
-          {lead.company && <Detail icon={<Building2 />}>{lead.company}</Detail>}
-          {budget && <Detail icon={<Wallet />}>{budget}</Detail>}
-        </span>
-      </span>
-      <time dateTime={lead.created_at} className="shrink-0 text-xs text-muted-foreground">
+      {budget && <span className="text-muted-foreground">{budget}</span>}
+      <time dateTime={lead.created_at} className="text-muted-foreground sm:w-24">
         {format(new Date(lead.created_at), "MMM d, yyyy")}
       </time>
-    </button>
+      <span className="sm:w-24">
+        <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+      </span>
+    </ListRow>
   );
 }
 
@@ -160,6 +142,7 @@ function Detail({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 
 function LeadDetail({ lead, onClose }: { lead: Lead | undefined; onClose: () => void }) {
   const { range } = useMoney();
+  const { isAdmin } = useTeam();
   const update = useUpdate("leads");
   const convert = useMutation({
     meta: { success: "Added to your clients" },
@@ -257,15 +240,17 @@ function LeadDetail({ lead, onClose }: { lead: Lead | undefined; onClose: () => 
             </Button>
           )}
           <ProposalButton to={{ lead: lead.id }} />
-          <ConfirmDelete
-            what={`the lead from ${lead.name}`}
-            consequence={lead.attachment_path ? "The attachment is deleted too." : undefined}
-            onConfirm={() => remove.mutate(lead)}
-          >
-            <Button variant="outline" className="text-destructive" disabled={remove.isPending}>
-              <Trash2 /> Delete
-            </Button>
-          </ConfirmDelete>
+          {isAdmin && (
+            <ConfirmDelete
+              what={`the lead from ${lead.name}`}
+              consequence={lead.attachment_path ? "The attachment is deleted too." : undefined}
+              onConfirm={() => remove.mutate(lead)}
+            >
+              <Button variant="outline" className="text-destructive" disabled={remove.isPending}>
+                <Trash2 /> Delete
+              </Button>
+            </ConfirmDelete>
+          )}
         </div>
       </DialogContent>
     </Dialog>

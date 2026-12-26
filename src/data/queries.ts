@@ -77,7 +77,7 @@ export function useTasks() {
       fetchAll((from, to) =>
         supabase
           .from("tasks")
-          .select("*, project:projects(name)")
+          .select("*, project:projects(name), comments(count)")
           .order("due_date", { nullsFirst: false })
           .order("created_at", { ascending: false })
           .order("id")
@@ -86,6 +86,24 @@ export function useTasks() {
   });
 }
 export type Task = NonNullable<ReturnType<typeof useTasks>["data"]>[number];
+
+export type CommentSubject = { task_id: string } | { project_id: string };
+
+export function useComments(on: CommentSubject) {
+  return useQuery({
+    queryKey: ["comments", on],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("comments")
+        .select()
+        .match(on)
+        .order("created_at")
+        .limit(1000);
+      if (error) throw error;
+      return data;
+    },
+  });
+}
 
 export function useEvents() {
   return useQuery({
@@ -102,9 +120,11 @@ export function useEvents() {
   });
 }
 
-export function useInvoices() {
+/** Members of the team have no access to these. For them, leave this disabled. */
+export function useInvoices(enabled = true) {
   return useQuery({
     queryKey: ["invoices"],
+    enabled,
     queryFn: () =>
       fetchAll((from, to) =>
         supabase

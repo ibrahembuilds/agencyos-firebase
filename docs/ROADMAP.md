@@ -32,7 +32,9 @@ AgencyOS is not a multi-tenant SaaS. Each installation belongs to one agency.
 
 ### Phase 2: Delivery and client portal
 
-- [ ] Milestones, assignees, dependencies, comments, and attachments
+- [x] Team accounts with roles, invitations, and live updates
+- [x] Task assignees, comments, and notifications
+- [ ] Dependencies and attachments
 - [ ] Time tracking and resource workload
 - [ ] Deliverables, approvals, and change requests
 - [ ] Branded client portal

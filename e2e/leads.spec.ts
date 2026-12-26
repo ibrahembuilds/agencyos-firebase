@@ -9,13 +9,14 @@ test("a visitor's request becomes a client", async ({ page, browser }) => {
   await form.getByLabel("Name").fill(service);
   await form.getByLabel("Price from").fill("2500");
   await form.getByRole("button", { name: "Add service" }).click();
-  await expect(page.getByRole("heading", { name: service })).toBeVisible();
+  await expect(page.getByRole("button", { name: service, exact: true })).toBeVisible();
 
+  const name = unique("Casey");
   const company = unique("Willow Yoga");
   const guest = await visitor(browser);
   await guest.goto("/contact");
   await guest.getByRole("checkbox", { name: service }).click();
-  await guest.getByLabel("Name").fill("Casey Demo");
+  await guest.getByLabel("Name").fill(name);
   await guest.getByLabel("Email").fill("casey@example.com");
   await guest.getByLabel("Company").fill(company);
   await guest.getByLabel("Budget from").fill("3000");
@@ -30,8 +31,9 @@ test("a visitor's request becomes a client", async ({ page, browser }) => {
   await expect(guest.getByRole("heading", { name: "Thank you!" })).toBeVisible();
 
   await page.goto("/leads");
-  await page.getByRole("button", { name: company }).click();
+  await page.getByRole("button", { name }).click();
   const lead = page.getByRole("dialog");
+  await expect(lead).toContainText(company);
   await expect(lead).toContainText("We need a timetable.");
   await expect(lead).toContainText(service);
   await expect(lead).toContainText("May 1, 2030");
@@ -63,8 +65,10 @@ test("a form made with the form builder", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Save form" }).click();
   await message(page, "Form created");
 
-  const card = page.getByRole("listitem").filter({ hasText: title });
-  const address = await card.getByRole("link", { name: `Open ${title}` }).getAttribute("href");
+  await page.getByRole("button", { name: `Actions for ${title}` }).click();
+  const open = page.getByRole("menuitem", { name: "Open the form" });
+  const address = await open.getAttribute("href");
+  await page.keyboard.press("Escape");
 
   const name = unique("Riley");
   const guest = await visitor(browser);
@@ -75,8 +79,9 @@ test("a form made with the form builder", async ({ page, browser }) => {
   await guest.getByRole("button", { name: "Submit" }).click();
   await expect(guest.getByRole("heading", { name: "Thank you!" })).toBeVisible();
 
-  await card.getByRole("switch").click();
-  await expect(card).toContainText("Closed");
+  const row = page.getByRole("listitem").filter({ hasText: title });
+  await row.getByRole("switch").click();
+  await expect(row).toContainText("Closed");
   await guest.goto(address!);
   await expect(guest.getByText("Form not found")).toBeVisible();
 

@@ -1,13 +1,13 @@
 import { useMutation } from "@tanstack/react-query";
-import { Check, Download, Save, Upload } from "lucide-react";
+import { Check, Download, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useParams } from "react-router";
 import { PageHeader } from "@/components/app/PageHeader";
 import { QueryState } from "@/components/app/QueryState";
+import { Section } from "@/components/app/Section";
 import { ColorField } from "@/components/forms/ColorField";
 import { SelectField, TextAreaField, TextField } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAuth } from "@/contexts/AuthContext";
 import { downloadBackup } from "@/data/backup";
 import { useProfile, type Profile } from "@/data/profile";
 import { applyBrandColor, DEFAULT_PRIMARY, isHexColor } from "@/lib/color";
@@ -17,8 +17,14 @@ import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 export default function Settings() {
+  const { section = "agency" } = useParams();
   const profile = useProfile();
-  return <QueryState query={profile}>{(profile) => <SettingsForm profile={profile} />}</QueryState>;
+  if (section === "backup") return <Backup />;
+  return (
+    <QueryState query={profile}>
+      {(profile) => <SettingsForm profile={profile} section={section} />}
+    </QueryState>
+  );
 }
 
 const PRESETS = [
@@ -65,7 +71,8 @@ const toForm = (profile: Profile) => ({
   layout: (profile.lead_form_config as { layout?: string } | null)?.layout ?? "default",
 });
 
-function SettingsForm({ profile }: { profile: Profile }) {
+/** One form for all sections, so that going from one to another loses nothing. */
+function SettingsForm({ profile, section }: { profile: Profile; section: string }) {
   // Filled in once. Later refreshes of the profile must not undo what is being typed.
   const [form, setForm] = useState(() => toForm(profile));
   const set = (values: Partial<typeof form>) => setForm((form) => ({ ...form, ...values }));
@@ -92,38 +99,15 @@ function SettingsForm({ profile }: { profile: Profile }) {
     },
   });
 
-  const backup = useMutation({
-    meta: { success: "Backup downloaded" },
-    mutationFn: downloadBackup,
-  });
-
   const currencies = CURRENCIES.includes(form.currency)
     ? CURRENCIES
     : [form.currency, ...CURRENCIES];
 
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        save.mutate();
-      }}
-    >
-      <PageHeader title="Settings" description="Your agency, your brand and your public pages.">
-        <Button type="submit" disabled={save.isPending}>
-          <Save /> {save.isPending ? "Saving…" : "Save settings"}
-        </Button>
-      </PageHeader>
-
-      <Tabs defaultValue="agency">
-        <TabsList className="mb-6 h-auto flex-wrap justify-start">
-          <TabsTrigger value="agency">Agency</TabsTrigger>
-          <TabsTrigger value="branding">Branding</TabsTrigger>
-          <TabsTrigger value="public">Public pages</TabsTrigger>
-          <TabsTrigger value="documents">Documents</TabsTrigger>
-          <TabsTrigger value="account">Account and data</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="agency">
+  const pages: Record<string, { title: string; content: ReactNode }> = {
+    agency: {
+      title: "Agency",
+      content: (
+        <>
           <Section
             title="Agency details"
             description="Shown on proposals, invoices and public pages."
@@ -135,7 +119,7 @@ function SettingsForm({ profile }: { profile: Profile }) {
                 onChange={(company_name) => set({ company_name })}
               />
               <TextField
-                label="Your name"
+                label="Contact person"
                 value={form.full_name}
                 onChange={(full_name) => set({ full_name })}
               />
@@ -178,9 +162,13 @@ function SettingsForm({ profile }: { profile: Profile }) {
               />
             </div>
           </Section>
-        </TabsContent>
-
-        <TabsContent value="branding" className="space-y-6">
+        </>
+      ),
+    },
+    branding: {
+      title: "Branding",
+      content: (
+        <>
           <Section title="Logo" description="PNG, JPG or WebP, up to 5 MB. A square works best.">
             <LogoField profile={profile} />
           </Section>
@@ -224,9 +212,13 @@ function SettingsForm({ profile }: { profile: Profile }) {
               />
             </div>
           </Section>
-        </TabsContent>
-
-        <TabsContent value="public" className="space-y-6">
+        </>
+      ),
+    },
+    "public-pages": {
+      title: "Public pages",
+      content: (
+        <>
           <Section title="Portfolio" description="The first thing visitors read.">
             <div className="space-y-4">
               <TextField
@@ -285,9 +277,13 @@ function SettingsForm({ profile }: { profile: Profile }) {
               ))}
             </div>
           </Section>
-        </TabsContent>
-
-        <TabsContent value="documents">
+        </>
+      ),
+    },
+    documents: {
+      title: "Documents",
+      content: (
+        <>
           <Section title="Terms and conditions" description="Printed below proposals and invoices.">
             <TextAreaField
               label="Text"
@@ -296,42 +292,46 @@ function SettingsForm({ profile }: { profile: Profile }) {
               onChange={(terms_and_conditions) => set({ terms_and_conditions })}
             />
           </Section>
-        </TabsContent>
+        </>
+      ),
+    },
+  };
+  const page = pages[section] ?? pages.agency;
 
-        <TabsContent value="account" className="space-y-6">
-          <PasswordSection />
-          <Section
-            title="Backup"
-            description="Every record as one JSON file. Uploaded files are listed in it but not included."
-          >
-            <Button
-              type="button"
-              variant="outline"
-              disabled={backup.isPending}
-              onClick={() => backup.mutate()}
-            >
-              <Download /> {backup.isPending ? "Preparing…" : "Download backup"}
-            </Button>
-          </Section>
-        </TabsContent>
-      </Tabs>
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        save.mutate();
+      }}
+    >
+      <PageHeader title={page.title}>
+        <Button type="submit" disabled={save.isPending}>
+          {save.isPending ? "Saving…" : "Save changes"}
+        </Button>
+      </PageHeader>
+      <div className="space-y-6">{page.content}</div>
     </form>
   );
 }
 
-interface SectionProps {
-  title: string;
-  description: string;
-  children: ReactNode;
-}
-
-function Section({ title, description, children }: SectionProps) {
+function Backup() {
+  const backup = useMutation({
+    meta: { success: "Backup downloaded" },
+    mutationFn: downloadBackup,
+  });
   return (
-    <section className="panel p-6">
-      <h2 className="text-lg text-foreground">{title}</h2>
-      <p className="mb-5 mt-1 text-sm text-muted-foreground">{description}</p>
-      {children}
-    </section>
+    <>
+      <PageHeader title="Backup" />
+      <Section
+        title="Download everything"
+        description="Every record as one JSON file. Uploaded files are listed in it but not included."
+      >
+        <Button variant="outline" disabled={backup.isPending} onClick={() => backup.mutate()}>
+          <Download /> {backup.isPending ? "Preparing…" : "Download backup"}
+        </Button>
+      </Section>
+    </>
   );
 }
 
@@ -390,41 +390,5 @@ function LogoField({ profile }: { profile: Profile }) {
         </Button>
       )}
     </div>
-  );
-}
-
-function PasswordSection() {
-  const { user } = useAuth();
-  const [password, setPassword] = useState("");
-  const change = useMutation({
-    meta: { success: "Password changed" },
-    mutationFn: async () => {
-      if (password.length < 8) throw new Error("Use at least 8 characters.");
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) throw error;
-    },
-    onSuccess: () => setPassword(""),
-  });
-  return (
-    <Section title="Password" description={`You sign in as ${user?.email}.`}>
-      <div className="flex flex-wrap items-end gap-2">
-        <TextField
-          label="New password"
-          type="password"
-          autoComplete="new-password"
-          className="w-full max-w-xs"
-          value={password}
-          onChange={setPassword}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!password || change.isPending}
-          onClick={() => change.mutate()}
-        >
-          {change.isPending ? "Saving…" : "Change password"}
-        </Button>
-      </div>
-    </Section>
   );
 }

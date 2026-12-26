@@ -142,7 +142,7 @@ export function useSubmitLead() {
   });
 }
 
-/** Counts a look at a project, unless it is the owner checking their own portfolio. */
+/** Counts a look at a project, unless it is the team checking its own portfolio. */
 export async function trackPortfolioView(projectId: string) {
   const { data } = await supabase.auth.getSession();
   if (!data.session) await supabase.rpc("track_portfolio_view", { p_project_id: projectId });

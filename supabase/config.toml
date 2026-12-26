@@ -40,10 +40,11 @@ enable_confirmations = false
 enabled = true
 file_size_limit = "10MiB"
 
-# Not used by AgencyOS. Leaving these off makes the local stack start faster.
+# Shows teammates' changes at once.
 [realtime]
-enabled = false
+enabled = true
 
+# Not used by AgencyOS. Leaving these off makes the local stack start faster.
 [edge_runtime]
 enabled = false
 

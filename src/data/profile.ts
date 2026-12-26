@@ -13,7 +13,7 @@ export function useProfile() {
     queryKey: ["profile"],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select().eq("id", user!.id).single();
+      const { data, error } = await supabase.from("profiles").select().single();
       if (error) throw error;
       return data;
     },

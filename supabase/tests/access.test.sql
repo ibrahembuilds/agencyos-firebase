@@ -2,7 +2,7 @@
 -- Run with `npm run test:db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(52);
+select plan(55);
 
 -- Start from an unclaimed installation, whatever the local database holds.
 delete from auth.users;
@@ -25,7 +25,7 @@ select is(
 select throws_ok(
   $$insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000002', 'second@example.com')$$,
   '42501',
-  'This AgencyOS installation already has an owner.',
+  'You need an invitation to join this AgencyOS.',
   'a second account is rejected by the database'
 );
 
@@ -77,7 +77,7 @@ set local request.jwt.claims to '{"role":"anon"}';
 
 select throws_ok(format('select * from public.%I', t), '42501', null, format('anon cannot read %s', t))
 from unnest(array[
-  'installation_settings', 'profiles', 'clients', 'client_activity', 'services', 'leads',
+  'installation_settings', 'members', 'invitations', 'comments', 'profiles', 'clients', 'client_activity', 'services', 'leads',
   'lead_services', 'projects', 'project_images', 'tasks', 'events', 'invoices', 'forms',
   'templates', 'proposals', 'notifications', 'portfolio_views'
 ]) as t;
@@ -169,7 +169,7 @@ select public.track_portfolio_view('20000000-0000-0000-0000-000000000001');
 select public.track_portfolio_view('20000000-0000-0000-0000-000000000002');
 
 -- ---------------------------------------------------------------------------
--- A signed-in account that is not the owner, as older installs may still have
+-- A signed-in account that is not on the team, such as someone who left
 -- ---------------------------------------------------------------------------
 
 set local role authenticated;

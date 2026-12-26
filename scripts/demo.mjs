@@ -13,7 +13,11 @@ if (!local) fail("The local Supabase isn't running. Start it with: npm run setup
 if (!["127.0.0.1", "localhost"].includes(new URL(local.url).hostname))
   fail(`Example data is only for a local Supabase, not for ${local.url}`);
 
-const supabase = createClient(local.url, local.key, { auth: { persistSession: false } });
+const connect = () =>
+  createClient(local.url, local.key, {
+    auth: { persistSession: false, storageKey: crypto.randomUUID() },
+  });
+const supabase = connect();
 
 async function get(request) {
   const { data, error } = await request;
@@ -48,7 +52,22 @@ if (await get(supabase.rpc("is_installation_claimed")))
     "This AgencyOS already has an account, so I didn't touch it.\nTo start over, erasing everything in it: npm run db:reset",
   );
 
-const { user } = await get(supabase.auth.signUp({ email: EMAIL, password: PASSWORD }));
+const signUp = (client, email, data) =>
+  get(client.auth.signUp({ email, password: PASSWORD, options: { data } }));
+
+const { user } = await signUp(supabase, EMAIL, { full_name: "Robin Example" });
+
+/** Invites someone, and joins as them. */
+async function join(email, full_name, role) {
+  const invite_token = await get(
+    supabase.rpc("create_invitation", { p_email: email, p_role: role }),
+  );
+  const client = connect();
+  const { user } = await signUp(client, email, { full_name, invite_token });
+  return { client, id: user.id };
+}
+const maya = await join("maya@example.com", "Maya Placeholder", "member");
+const noor = await join("noor@example.com", "Noor Sample", "admin");
 
 await get(
   supabase
@@ -166,15 +185,40 @@ const [shop, garden, bikes, books] = await add("projects", [
   },
 ]);
 
-await add("tasks", [
-  { title: "Send the design for approval", project_id: shop, priority: "high", due_date: day(-1) },
-  { title: "Set up payments", project_id: shop, priority: "high", due_date: day(3) },
-  { title: "Write the product texts", project_id: shop, priority: "medium", due_date: day(8) },
-  { title: "Interview two gardeners", project_id: garden, priority: "medium", due_date: day(5) },
+const me = user.id;
+const [approval] = await add("tasks", [
+  {
+    title: "Send the design for approval",
+    project_id: shop,
+    priority: "high",
+    due_date: day(-1),
+    assigned_to: me,
+  },
+  {
+    title: "Set up payments",
+    project_id: shop,
+    priority: "high",
+    due_date: day(3),
+    assigned_to: noor.id,
+  },
+  { title: "Write the product texts", project_id: shop, due_date: day(8), assigned_to: maya.id },
+  { title: "Interview two gardeners", project_id: garden, due_date: day(5), assigned_to: me },
   { title: "Back up the website", priority: "low", due_date: day(12) },
-  { title: "Collect feedback", project_id: bikes, priority: "low", completed: true },
-  { title: "Kick-off meeting", project_id: shop, priority: "medium", completed: true },
+  { title: "Collect feedback", project_id: bikes, completed: true, assigned_to: maya.id },
+  { title: "Kick-off meeting", project_id: shop, completed: true, assigned_to: me },
 ]);
+
+const comment = (client, values) => get(client.from("comments").insert(values).select());
+await comment(maya.client, {
+  task_id: approval,
+  body: "The product page is ready. Shall I add the photos first?",
+});
+await comment(supabase, { task_id: approval, body: "Yes please, then I'll send it." });
+await comment(noor.client, {
+  project_id: shop,
+  body: "Harbor Coffee would like to go live before the holidays.",
+});
+await comment(maya.client, { project_id: shop, body: "Then the texts have to be done this week." });
 
 await add("events", [
   { title: "Design review", project_id: shop, event_date: day(2), event_type: "meeting" },
@@ -246,4 +290,6 @@ Added example data. Sign in with
 
   email     ${EMAIL}
   password  ${PASSWORD}
+
+To see what a team member sees, sign in as maya@example.com with the same password.
 `);

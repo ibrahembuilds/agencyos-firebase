@@ -8,6 +8,7 @@ export type Database = {
           activity_type: string;
           client_id: string | null;
           created_at: string;
+          created_by: string | null;
           description: string;
           id: string;
           project_id: string | null;
@@ -18,6 +19,7 @@ export type Database = {
           activity_type: string;
           client_id?: string | null;
           created_at?: string;
+          created_by?: string | null;
           description: string;
           id?: string;
           project_id?: string | null;
@@ -27,6 +29,7 @@ export type Database = {
           activity_type?: string;
           client_id?: string | null;
           created_at?: string;
+          created_by?: string | null;
           description?: string;
           id?: string;
           project_id?: string | null;
@@ -88,6 +91,49 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      comments: {
+        Row: {
+          author_id: string | null;
+          body: string;
+          created_at: string;
+          id: string;
+          project_id: string | null;
+          task_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id?: string | null;
+          body: string;
+          created_at?: string;
+          id?: string;
+          project_id?: string | null;
+          task_id?: string | null;
+        };
+        Update: {
+          author_id?: string | null;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          project_id?: string | null;
+          task_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "comments_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "comments_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       events: {
         Row: {
@@ -187,6 +233,34 @@ export type Database = {
           created_at?: string;
           id?: boolean;
           owner_id?: string | null;
+        };
+        Relationships: [];
+      };
+      invitations: {
+        Row: {
+          created_at: string;
+          email: string;
+          expires_at: string;
+          id: string;
+          role: string;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email: string;
+          expires_at?: string;
+          id?: string;
+          role: string;
+          token_hash: string;
+        };
+        Update: {
+          created_at?: string;
+          email?: string;
+          expires_at?: string;
+          id?: string;
+          role?: string;
+          token_hash?: string;
         };
         Relationships: [];
       };
@@ -336,6 +410,31 @@ export type Database = {
           phone?: string | null;
           status?: string;
           updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      members: {
+        Row: {
+          created_at: string;
+          email: string;
+          name: string;
+          role: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email: string;
+          name?: string;
+          role?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          email?: string;
+          name?: string;
+          role?: string;
           user_id?: string;
         };
         Relationships: [];
@@ -688,6 +787,7 @@ export type Database = {
       };
       tasks: {
         Row: {
+          assigned_to: string | null;
           completed: boolean;
           created_at: string;
           description: string | null;
@@ -701,6 +801,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          assigned_to?: string | null;
           completed?: boolean;
           created_at?: string;
           description?: string | null;
@@ -713,6 +814,7 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          assigned_to?: string | null;
           completed?: boolean;
           created_at?: string;
           description?: string | null;
@@ -725,6 +827,13 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "tasks_assigned_to_fkey";
+            columns: ["assigned_to"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["user_id"];
+          },
           {
             foreignKeyName: "tasks_project_id_fkey";
             columns: ["project_id"];
@@ -770,7 +879,16 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accept_invitation: { Args: { p_token: string }; Returns: undefined };
       convert_lead_to_client: { Args: { p_lead_id: string }; Returns: string };
+      create_invitation: { Args: { p_email: string; p_role: string }; Returns: string };
+      get_invitation: {
+        Args: { p_token: string };
+        Returns: {
+          agency: string;
+          email: string;
+        }[];
+      };
       get_public_agency: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -819,9 +937,14 @@ export type Database = {
           price_to: number;
         }[];
       };
+      hash_invite_token: { Args: { p_token: string }; Returns: string };
       installation_owner_id: { Args: Record<PropertyKey, never>; Returns: string };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_installation_claimed: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_installation_owner: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_member: { Args: Record<PropertyKey, never>; Returns: boolean };
+      my_name: { Args: Record<PropertyKey, never>; Returns: string };
+      set_my_name: { Args: { p_name: string }; Returns: undefined };
       submit_lead: {
         Args: {
           p_attachment_path?: string;

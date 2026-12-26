@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import { Plus } from "lucide-react";
 import { Link } from "react-router";
 import { EmptyState } from "@/components/app/EmptyState";
+import { List, ListRow } from "@/components/app/ListRow";
 import { PageHeader } from "@/components/app/PageHeader";
 import { QueryState } from "@/components/app/QueryState";
 import { StatusBadge } from "@/components/app/StatusBadge";
@@ -24,9 +25,7 @@ export default function Proposals() {
 
   return (
     <>
-      <PageHeader title="Proposals" description="Offers you've written for leads and clients.">
-        {newProposal}
-      </PageHeader>
+      <PageHeader title="Proposals">{newProposal}</PageHeader>
       <QueryState query={proposals}>
         {(proposals) =>
           proposals.length === 0 ? (
@@ -37,35 +36,30 @@ export default function Proposals() {
               {newProposal}
             </EmptyState>
           ) : (
-            <ul className="panel animate-slide-up divide-y">
+            <List>
               {proposals.map((proposal) => {
                 const recipient = proposal.client ?? proposal.lead;
                 const status = statusOf(PROPOSAL_STATUS, proposal.status);
                 return (
-                  <li key={proposal.id}>
-                    <Link
-                      to={`/proposals/${proposal.id}`}
-                      className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 transition-colors hover:bg-muted/50"
-                    >
-                      <span className="min-w-0 flex-1 basis-56">
-                        <span className="block truncate font-medium text-foreground">
-                          {proposal.title}
-                        </span>
-                        <span className="block truncate text-sm text-muted-foreground">
-                          {recipient?.company || recipient?.name || proposal.recipient_email}
-                          {" · "}
-                          {format(new Date(proposal.created_at), "MMM d, yyyy")}
-                        </span>
-                      </span>
-                      <span className="font-medium tabular-nums text-foreground">
-                        {money(proposal.total)}
-                      </span>
+                  <ListRow
+                    key={proposal.id}
+                    title={proposal.title}
+                    subtitle={recipient?.company || recipient?.name || proposal.recipient_email}
+                    to={`/proposals/${proposal.id}`}
+                  >
+                    <time dateTime={proposal.created_at} className="text-muted-foreground sm:w-24">
+                      {format(new Date(proposal.created_at), "MMM d, yyyy")}
+                    </time>
+                    <span className="font-medium tabular-nums sm:w-28 sm:text-right">
+                      {money(proposal.total)}
+                    </span>
+                    <span className="sm:w-20">
                       <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-                    </Link>
-                  </li>
+                    </span>
+                  </ListRow>
                 );
               })}
-            </ul>
+            </List>
           )
         }
       </QueryState>

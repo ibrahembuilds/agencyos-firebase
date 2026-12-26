@@ -50,9 +50,9 @@ export default function Auth() {
         options: { data: { full_name: fullName.trim() }, emailRedirectTo: window.location.origin },
       });
       if (error) {
-        // Supabase reports the database's refusal of a second account as this generic error.
+        // Supabase reports the database's refusal of an account as this generic error.
         if (error.message.includes("Database error saving new user"))
-          throw new Error("This installation already has an owner. Sign in instead.");
+          throw new Error("Somebody else has just set this up. Ask them for an invitation.");
         throw error;
       }
       // No session means that Supabase wants the email address confirmed first.
@@ -97,8 +97,8 @@ export default function Auth() {
         <p className="text-center text-muted-foreground">
           {view === "forgot" ? (
             <>
-              If <strong>{sentTo}</strong> is the owner's address, a link to choose a new password
-              is on its way.
+              If <strong>{sentTo}</strong> has an account, a link to choose a new password is on its
+              way.
             </>
           ) : (
             <>
@@ -126,7 +126,7 @@ export default function Auth() {
     return (
       <AuthCard
         title="Set up AgencyOS"
-        description="Create the owner account. There is only one, and the first person to sign up gets it."
+        description="The first account owns this AgencyOS. Everyone else joins by invitation."
       >
         <form onSubmit={submit(signUp)} className="space-y-4">
           <TextField
