@@ -1,8 +1,8 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { ConfirmDelete } from "@/components/app/ConfirmDelete";
-import { IconButton } from "@/components/app/IconButton";
+import { ActionMenu } from "@/components/app/ActionMenu";
+import { deletion } from "@/components/app/confirmation";
 import { PageHeader } from "@/components/app/PageHeader";
 import { QueryState } from "@/components/app/QueryState";
 import { ItemType, MonthGrid } from "@/components/dashboard/MonthGrid";
@@ -10,20 +10,23 @@ import { FormDialog } from "@/components/forms/FormDialog";
 import { SelectField, TextAreaField, TextField } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
 import { useCalendarItems, type CalendarItem } from "@/data/calendar";
-import { useInsert, useRemove } from "@/data/crud";
+import { useInsert, useRemove, useUpdate } from "@/data/crud";
 import { useProjects } from "@/data/queries";
+import type { Tables } from "@/lib/database.types";
 import { formatDay, today } from "@/lib/dates";
 
 export default function Calendar() {
   const { items, events, tasks, projects } = useCalendarItems();
   const [day, setDay] = useState(today());
-  const [adding, setAdding] = useState(false);
+  // Undefined when closed, null for a new event.
+  const [editing, setEditing] = useState<Tables<"events"> | null>();
+  const edit = (id: string) => setEditing(events.data?.find((event) => event.id === id));
   const upcoming = items.filter((item) => item.day >= today()).slice(0, 8);
 
   return (
     <>
-      <PageHeader title="Calendar" description="Events, open tasks and project deadlines.">
-        <Button onClick={() => setAdding(true)}>
+      <PageHeader title="Calendar">
+        <Button onClick={() => setEditing(null)}>
           <Plus /> Add event
         </Button>
       </PageHeader>
@@ -34,7 +37,7 @@ export default function Calendar() {
               <QueryState query={projects}>
                 {() => (
                   <div className="grid animate-slide-up items-start gap-6 lg:grid-cols-[1fr_22rem]">
-                    <section className="panel p-6">
+                    <section className="panel p-4 sm:p-6">
                       <MonthGrid items={items} selected={day} onSelect={setDay} />
                     </section>
                     <div className="space-y-6">
@@ -42,11 +45,13 @@ export default function Calendar() {
                         title={formatDay(day, "EEEE, MMMM d")}
                         empty="Nothing on this day."
                         items={items.filter((item) => item.day === day)}
+                        onEdit={edit}
                       />
                       <ItemList
                         title="Coming up"
                         empty="Nothing planned."
                         items={upcoming}
+                        onEdit={edit}
                         showDay
                       />
                     </div>
@@ -57,7 +62,9 @@ export default function Calendar() {
           </QueryState>
         )}
       </QueryState>
-      {adding && <EventForm day={day} onClose={() => setAdding(false)} />}
+      {editing !== undefined && (
+        <EventForm event={editing} day={day} onClose={() => setEditing(undefined)} />
+      )}
     </>
   );
 }
@@ -67,13 +74,14 @@ interface ItemListProps {
   empty: string;
   items: CalendarItem[];
   showDay?: boolean;
+  onEdit: (eventId: string) => void;
 }
 
-function ItemList({ title, empty, items, showDay }: ItemListProps) {
+function ItemList({ title, empty, items, showDay, onEdit }: ItemListProps) {
   const remove = useRemove("events", "Event deleted");
   return (
     <section className="panel">
-      <h2 className="border-b p-4 text-base text-foreground">{title}</h2>
+      <h2 className="border-b px-4 py-3 text-sm text-foreground">{title}</h2>
       {items.length === 0 ? (
         <p className="p-4 text-sm text-muted-foreground">{empty}</p>
       ) : (
@@ -100,16 +108,20 @@ function ItemList({ title, empty, items, showDay }: ItemListProps) {
               </div>
               <ItemType type={item.type} />
               {item.eventId && (
-                <ConfirmDelete
-                  what={`the event ${item.title}`}
-                  onConfirm={() => remove.mutate(item.eventId!)}
-                >
-                  <IconButton
-                    label={`Delete ${item.title}`}
-                    icon={Trash2}
-                    className="-my-2 text-destructive"
+                <span className="-my-2 -mr-2">
+                  <ActionMenu
+                    of={item.title}
+                    actions={[
+                      { label: "Edit", icon: Pencil, onSelect: () => onEdit(item.eventId!) },
+                      {
+                        label: "Delete",
+                        icon: Trash2,
+                        confirm: deletion(`the event ${item.title}`),
+                        onSelect: () => remove.mutate(item.eventId!),
+                      },
+                    ]}
                   />
-                </ConfirmDelete>
+                </span>
               )}
             </li>
           ))}
@@ -119,29 +131,42 @@ function ItemList({ title, empty, items, showDay }: ItemListProps) {
   );
 }
 
-function EventForm({ day, onClose }: { day: string; onClose: () => void }) {
+interface EventFormProps {
+  event: Tables<"events"> | null;
+  /** The day a new event is on, until another one is chosen. */
+  day: string;
+  onClose: () => void;
+}
+
+function EventForm({ event, day, onClose }: EventFormProps) {
   const { data: projects = [] } = useProjects();
   const [form, setForm] = useState({
-    title: "",
-    event_date: day,
-    event_type: "meeting",
-    project_id: "",
-    description: "",
+    title: event?.title ?? "",
+    event_date: event?.event_date ?? day,
+    event_type: event?.event_type ?? "meeting",
+    project_id: event?.project_id ?? "",
+    description: event?.description ?? "",
   });
   const set = (values: Partial<typeof form>) => setForm({ ...form, ...values });
   const insert = useInsert("events", "Event added");
+  const update = useUpdate("events", "Event saved");
+
+  const submit = () => {
+    const values = {
+      ...form,
+      project_id: form.project_id || null,
+      description: form.description || null,
+    };
+    if (event) update.mutate({ id: event.id, ...values }, { onSuccess: onClose });
+    else insert.mutate(values, { onSuccess: onClose });
+  };
 
   return (
     <FormDialog
-      title="Add event"
-      submitLabel="Add event"
-      pending={insert.isPending}
-      onSubmit={() =>
-        insert.mutate(
-          { ...form, project_id: form.project_id || null, description: form.description || null },
-          { onSuccess: onClose },
-        )
-      }
+      title={event ? "Edit event" : "Add event"}
+      submitLabel={event ? "Save event" : "Add event"}
+      pending={insert.isPending || update.isPending}
+      onSubmit={submit}
       onClose={onClose}
     >
       <TextField label="Title" value={form.title} onChange={(title) => set({ title })} required />

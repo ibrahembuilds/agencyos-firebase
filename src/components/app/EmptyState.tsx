@@ -8,10 +8,12 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, description, children }: EmptyStateProps) {
   return (
-    <div className="panel p-12 text-center">
-      <h2 className="mb-2 text-lg font-medium text-foreground">{title}</h2>
-      {description && <p className="mx-auto max-w-md text-muted-foreground">{description}</p>}
-      {children && <div className="mt-6 flex flex-wrap justify-center gap-2">{children}</div>}
+    <div className="panel px-6 py-14 text-center">
+      <h2 className="text-base text-foreground">{title}</h2>
+      {description && (
+        <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{description}</p>
+      )}
+      {children && <div className="mt-5 flex flex-wrap justify-center gap-2">{children}</div>}
     </div>
   );
 }

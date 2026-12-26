@@ -5,6 +5,7 @@ import { fetchAll } from "./crud";
 
 const TABLES = [
   "profiles",
+  "members",
   "clients",
   "client_activity",
   "leads",
@@ -13,6 +14,7 @@ const TABLES = [
   "projects",
   "project_images",
   "tasks",
+  "comments",
   "events",
   "invoices",
   "forms",
@@ -28,7 +30,11 @@ export async function downloadBackup() {
     TABLES.map(async (table) => [
       table,
       await fetchAll<unknown>((from, to) =>
-        supabase.from(table).select().order("id").range(from, to),
+        supabase
+          .from(table)
+          .select()
+          .order(table === "members" ? "user_id" : "id")
+          .range(from, to),
       ),
     ]),
   );

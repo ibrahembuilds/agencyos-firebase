@@ -3,7 +3,7 @@ import { useEvents, useProjects, useTasks } from "./queries";
 
 export interface CalendarItem {
   key: string;
-  /** Set for calendar events, which are edited here. Tasks and projects have their own pages. */
+  /** Set for calendar events, which are edited here. Tasks and projects link to theirs. */
   eventId?: string;
   title: string;
   /** A calendar day, such as "2026-03-01". */
@@ -42,7 +42,7 @@ export function useCalendarItems() {
               day: task.due_date,
               type: "task" as const,
               project: task.project?.name,
-              href: "/tasks",
+              href: `/tasks?task=${task.id}`,
             }
           : [],
       ),
@@ -53,7 +53,7 @@ export function useCalendarItems() {
               title: `${project.name} due`,
               day: project.due_date,
               type: "deadline" as const,
-              href: "/projects",
+              href: `/projects/${project.id}`,
             }
           : [],
       ),

@@ -37,15 +37,14 @@ const TOPICS: { question: string; answer: ReactNode }[] = [
         <Link to="/lead-forms" className={link}>
           Lead forms
         </Link>
-        . The bell at the top tells you about each new lead while AgencyOS is open. It doesn't send
-        email.
+        . The bell tells you about each new lead while AgencyOS is open. It doesn't send email.
       </>
     ),
   },
   {
     question: "What does the public see?",
     answer:
-      "Only projects you've switched to “Show in portfolio”, with their name, status, client company, portfolio description and images, plus your visible services and your agency details. Clients, budgets, notes, invoices and leads are never public.",
+      "Only projects you've switched to “Show in portfolio”, with their name, status, client company, portfolio description and images, plus your visible services and your agency details. Clients, budgets, notes, comments, invoices and leads are never public.",
   },
   {
     question: "How do I send a proposal?",
@@ -58,16 +57,30 @@ const TOPICS: { question: string; answer: ReactNode }[] = [
       "No. You can put a payment link from a service such as Stripe on a proposal. Mark invoices as paid yourself when the money arrives.",
   },
   {
-    question: "Can my team sign in?",
-    answer: "Not yet. An installation has one owner account, and nobody else can create one.",
+    question: "How does my team join?",
+    answer: (
+      <>
+        Under{" "}
+        <Link to="/team" className={link}>
+          Team
+        </Link>
+        , an admin enters someone's email address and sends them the link that appears. It works
+        once, for 7 days, and only for that address.
+      </>
+    ),
+  },
+  {
+    question: "What can team members do?",
+    answer:
+      "Members work with leads, clients, proposals, projects, tasks and the calendar. Only admins see invoices, change settings, services, forms and templates, manage the team, and delete clients, leads, projects or proposals.",
   },
   {
     question: "How do I back up my data?",
     answer: (
       <>
         Download everything as a JSON file under{" "}
-        <Link to="/settings" className={link}>
-          Settings, Account and data
+        <Link to="/settings/backup" className={link}>
+          Settings, Backup
         </Link>
         . Images and attachments live in your Supabase project's storage and aren't part of that
         file.
@@ -79,10 +92,10 @@ const TOPICS: { question: string; answer: ReactNode }[] = [
 export default function Help() {
   return (
     <>
-      <PageHeader title="Help" description="How AgencyOS works, in short." />
-      <dl className="grid animate-slide-up items-start gap-6 lg:grid-cols-2">
+      <PageHeader title="Help" />
+      <dl className="grid animate-slide-up items-start gap-4 lg:grid-cols-2">
         {TOPICS.map(({ question, answer }) => (
-          <div key={question} className="panel p-6">
+          <div key={question} className="panel p-5 text-sm">
             <dt className="font-semibold text-foreground">{question}</dt>
             <dd className="mt-2 leading-relaxed text-muted-foreground">{answer}</dd>
           </div>

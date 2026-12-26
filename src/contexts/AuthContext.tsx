@@ -18,12 +18,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Also fires once at start-up, with the saved session if there is one.
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // Before anything else shows: clearing a query that a page has just started never ends it.
+      if (event === "SIGNED_OUT") queryClient.clear();
       setUser(session?.user ?? null);
       setLoading(false);
     });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [queryClient]);
 
   const value = useMemo(
     () => ({
@@ -32,10 +34,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         // "local" always works, even offline or when the session has already expired.
         await supabase.auth.signOut({ scope: "local" });
-        queryClient.clear();
       },
     }),
-    [user, loading, queryClient],
+    [user, loading],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,20 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { addClient, choose, IMAGE, message, unique, visitor } from "./helpers";
+import { act, addClient, addProject, choose, IMAGE, message, unique, visitor } from "./helpers";
 
 test("from a client to a paid invoice", async ({ page }) => {
   const client = unique("Harbor Coffee");
   const project = unique("Online shop");
   await addClient(page, client);
 
-  await page.goto("/projects");
-  await page.getByRole("button", { name: "New project" }).first().click();
-  const form = page.getByRole("dialog");
-  await form.getByLabel("Name").fill(project);
-  await choose(form, "Client", client);
-  await form.getByRole("button", { name: "Create project" }).click();
-  await expect(page.getByRole("heading", { name: project })).toBeVisible();
+  await addProject(page, project, client);
 
   await page.goto("/invoices");
+  const form = page.getByRole("dialog");
   await page.getByRole("button", { name: "New invoice" }).first().click();
   await choose(form, "Project", project);
   await expect(form.getByLabel("Client")).toContainText(client);
@@ -28,7 +23,7 @@ test("from a client to a paid invoice", async ({ page }) => {
   await expect(row).toContainText("$1,250.50");
   await expect(row).toContainText("Overdue");
   await expect(row).toContainText("Due Jan 31, 2020");
-  await row.getByRole("button", { name: `Mark ${number} as paid` }).click();
+  await act(page, number, "Mark as paid");
   await expect(row).toContainText("Paid");
 
   await row.getByRole("link", { name: number, exact: true }).click();
@@ -52,7 +47,7 @@ test("tasks", async ({ page }) => {
   await page.reload();
   await expect(row.getByRole("checkbox")).toBeChecked();
 
-  await row.getByRole("button", { name: "Delete" }).click();
+  await act(page, task, "Delete");
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(row).toHaveCount(0);
 });
@@ -66,6 +61,19 @@ test("the calendar shows an event on its day", async ({ page }) => {
   await form.getByRole("button", { name: "Add event" }).click();
   // Once under today, once under "Coming up".
   await expect(page.getByText(title)).toHaveCount(2);
+
+  const moved = unique("Design review");
+  await page
+    .getByRole("button", { name: `Actions for ${title}` })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await form.getByLabel("Title").fill(moved);
+  await form.getByLabel("Date").fill("2020-02-03");
+  await form.getByRole("button", { name: "Save event" }).click();
+  // Neither today nor still to come.
+  await expect(page.getByText(title)).toHaveCount(0);
+  await expect(page.getByText(moved)).toHaveCount(0);
 });
 
 test("a proposal keeps what was written", async ({ page }) => {
@@ -107,8 +115,8 @@ test("the portfolio shows chosen projects, and nothing private", async ({ page, 
     await expect(form).toHaveCount(0);
   }
 
-  const card = page.getByRole("listitem").filter({ hasText: shown });
-  await card.getByRole("button", { name: /Images/ }).click();
+  await page.getByRole("link", { name: shown }).click();
+  await page.getByRole("button", { name: /Images/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Caption for the next image").fill("The first sketch");
   await dialog.getByLabel("Choose an image").setInputFiles(IMAGE);
@@ -129,5 +137,5 @@ test("the portfolio shows chosen projects, and nothing private", async ({ page, 
   expect(received.join()).not.toMatch(/98765|For our eyes only|Secret project/);
 
   await page.reload();
-  await expect(card).toContainText("1 portfolio view");
+  await expect(page.getByText("1 portfolio view.")).toBeVisible();
 });

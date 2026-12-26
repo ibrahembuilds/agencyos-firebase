@@ -15,7 +15,7 @@ export default defineConfig({
   expect: { timeout: 7_000 },
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL, actionTimeout: 7_000, navigationTimeout: 15_000, trace: "retain-on-failure" },
-  metadata: { mailUrl: local.mail },
+  metadata: { mailUrl: local.mail, supabaseUrl: local.url, supabaseKey: local.key },
 
   projects: [
     { name: "setup", testMatch: "owner.setup.ts" },

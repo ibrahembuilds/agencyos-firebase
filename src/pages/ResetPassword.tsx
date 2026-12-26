@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 
-/** Where the link in the password email leads. Opening that link signs the owner in. */
+/** Where the link in the password email leads. Opening that link signs the person in. */
 export default function ResetPassword() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();

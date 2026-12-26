@@ -1,8 +1,10 @@
 import { format } from "date-fns";
-import { Columns3, LayoutGrid, Mail, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { Mail, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 import { EmptyState } from "@/components/app/EmptyState";
+import { Filter } from "@/components/app/Filter";
+import { List, ListRow } from "@/components/app/ListRow";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Loading, QueryState } from "@/components/app/QueryState";
 import { StatusBadge } from "@/components/app/StatusBadge";
@@ -19,28 +21,26 @@ import {
 } from "@/components/ui/dialog";
 import { useInsert, useRemove, useUpdate } from "@/data/crud";
 import { useClientActivity, useClients, type Client } from "@/data/queries";
+import { memberName, useTeam } from "@/data/team";
 import { CLIENT_STATUS, statusOf, statusOptions } from "@/lib/statuses";
 
 type Dialogs = { type: "form"; client?: Client } | { type: "detail"; id: string } | null;
 
 export default function Clients() {
   const clients = useClients();
-  const [view, setView] = useState<"grid" | "board">("grid");
+  const [filter, setFilter] = useState("");
   const [dialog, setDialog] = useState<Dialogs>(null);
   const close = () => setDialog(null);
-  const showDetail = (client: Client) => setDialog({ type: "detail", id: client.id });
+
+  const addClient = (
+    <Button onClick={() => setDialog({ type: "form" })}>
+      <Plus /> Add client
+    </Button>
+  );
 
   return (
     <>
-      <PageHeader title="Clients" description="The people and companies you work with.">
-        <Button variant="outline" onClick={() => setView(view === "grid" ? "board" : "grid")}>
-          {view === "grid" ? <Columns3 /> : <LayoutGrid />}
-          {view === "grid" ? "Board" : "Grid"}
-        </Button>
-        <Button onClick={() => setDialog({ type: "form" })}>
-          <Plus /> Add client
-        </Button>
-      </PageHeader>
+      <PageHeader title="Clients">{addClient}</PageHeader>
 
       <QueryState query={clients}>
         {(clients) => {
@@ -50,22 +50,40 @@ export default function Clients() {
                 title="No clients yet"
                 description="Add your first client, or convert a lead into one."
               >
-                <Button onClick={() => setDialog({ type: "form" })}>
-                  <Plus /> Add client
-                </Button>
+                {addClient}
               </EmptyState>
             );
           }
-          return view === "grid" ? (
-            <ul className="grid animate-slide-up gap-6 md:grid-cols-2 xl:grid-cols-3">
-              {clients.map((client) => (
-                <li key={client.id}>
-                  <ClientCard client={client} onOpen={() => showDetail(client)} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Board clients={clients} onOpen={showDetail} />
+          const shown = clients.filter((client) => !filter || client.status === filter);
+          return (
+            <>
+              <Filter
+                label="Filter by status"
+                value={filter}
+                onChange={setFilter}
+                options={[{ value: "", label: "All" }, ...statusOptions(CLIENT_STATUS)].map(
+                  (option) => ({
+                    ...option,
+                    count: clients.filter(
+                      (client) => !option.value || client.status === option.value,
+                    ).length,
+                  }),
+                )}
+              />
+              {shown.length === 0 ? (
+                <EmptyState title="No clients with this status" />
+              ) : (
+                <List>
+                  {shown.map((client) => (
+                    <ClientRow
+                      key={client.id}
+                      client={client}
+                      onOpen={() => setDialog({ type: "detail", id: client.id })}
+                    />
+                  ))}
+                </List>
+              )}
+            </>
           );
         }}
       </QueryState>
@@ -82,79 +100,23 @@ export default function Clients() {
   );
 }
 
-/** Contacts without a company are listed under their own name. */
-const headline = (client: Client) => client.company || client.name;
-
-function ClientCard({ client, onOpen }: { client: Client; onOpen: () => void }) {
+function ClientRow({ client, onOpen }: { client: Client; onOpen: () => void }) {
   const status = statusOf(CLIENT_STATUS, client.status);
   const projects = client.projects.length;
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="panel flex h-full w-full flex-col gap-4 p-5 text-left transition-shadow hover:shadow-md"
+    <ListRow
+      // Contacts without a company are listed under their own name.
+      title={client.company || client.name}
+      subtitle={client.company ? `${client.name} · ${client.email}` : client.email}
+      onOpen={onOpen}
     >
-      <span className="flex w-full items-start justify-between gap-3">
-        <span className="min-w-0">
-          <span className="block truncate font-semibold text-foreground">{headline(client)}</span>
-          {client.company && (
-            <span className="block truncate text-sm text-muted-foreground">{client.name}</span>
-          )}
-        </span>
-        <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-      </span>
-      <span className="w-full space-y-1 text-sm text-muted-foreground">
-        <span className="flex items-center gap-2">
-          <Mail aria-hidden className="h-4 w-4 shrink-0" />
-          <span className="truncate">{client.email}</span>
-        </span>
-        {client.phone && (
-          <span className="flex items-center gap-2">
-            <Phone aria-hidden className="h-4 w-4 shrink-0" />
-            {client.phone}
-          </span>
-        )}
-      </span>
-      <span className="mt-auto w-full border-t pt-3 text-sm text-muted-foreground">
+      <span className="text-muted-foreground sm:w-24">
         {projects} {projects === 1 ? "project" : "projects"}
       </span>
-    </button>
-  );
-}
-
-function Board({ clients, onOpen }: { clients: Client[]; onOpen: (client: Client) => void }) {
-  return (
-    <div className="flex animate-slide-up items-start gap-4 overflow-x-auto pb-4">
-      {statusOptions(CLIENT_STATUS).map(({ value, label }) => {
-        const column = clients.filter((client) => client.status === value);
-        return (
-          <section key={value} className="w-72 shrink-0 rounded-xl border bg-muted/50 p-3">
-            <h2 className="mb-3 flex items-center justify-between text-sm">
-              <StatusBadge tone={statusOf(CLIENT_STATUS, value).tone}>{label}</StatusBadge>
-              <span className="text-muted-foreground">{column.length}</span>
-            </h2>
-            <ul className="space-y-3">
-              {column.map((client) => (
-                <li key={client.id}>
-                  <button
-                    type="button"
-                    onClick={() => onOpen(client)}
-                    className="panel w-full p-3 text-left transition-shadow hover:shadow-md"
-                  >
-                    <span className="block truncate text-sm font-medium text-foreground">
-                      {headline(client)}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {client.email}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
+      <span className="sm:w-40">
+        <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+      </span>
+    </ListRow>
   );
 }
 
@@ -215,7 +177,7 @@ function ClientForm({ client, onClose }: { client?: Client; onClose: () => void 
       />
       <TextAreaField
         label="Notes"
-        hint="Only you can see these."
+        hint="Never shown to the public."
         rows={3}
         value={form.notes}
         onChange={(notes) => set({ notes })}
@@ -245,6 +207,7 @@ interface ClientDetailProps {
 function ClientDetail({ client, onEdit, onClose }: ClientDetailProps) {
   const update = useUpdate("clients");
   const remove = useRemove("clients", "Client deleted");
+  const { isAdmin } = useTeam();
 
   if (!client) return null;
 
@@ -290,15 +253,17 @@ function ClientDetail({ client, onEdit, onClose }: ClientDetailProps) {
           <Button variant="outline" onClick={() => onEdit(client)}>
             <Pencil /> Edit
           </Button>
-          <ConfirmDelete
-            what={`the client ${client.name}`}
-            consequence="Their activity log goes too. Projects, invoices and proposals stay, without a client."
-            onConfirm={() => remove.mutate(client.id, { onSuccess: onClose })}
-          >
-            <Button variant="outline" className="text-destructive">
-              <Trash2 /> Delete
-            </Button>
-          </ConfirmDelete>
+          {isAdmin && (
+            <ConfirmDelete
+              what={`the client ${client.name}`}
+              consequence="Their activity log goes too. Projects, invoices and proposals stay, without a client."
+              onConfirm={() => remove.mutate(client.id, { onSuccess: onClose })}
+            >
+              <Button variant="outline" className="text-destructive">
+                <Trash2 /> Delete
+              </Button>
+            </ConfirmDelete>
+          )}
         </div>
 
         <ActivityLog clientId={client.id} />
@@ -309,6 +274,7 @@ function ClientDetail({ client, onEdit, onClose }: ClientDetailProps) {
 
 function ActivityLog({ clientId }: { clientId: string }) {
   const { data: activities } = useClientActivity(clientId);
+  const { isShared, find } = useTeam();
   const insert = useInsert("client_activity");
   const [type, setType] = useState("call");
   const [description, setDescription] = useState("");
@@ -339,21 +305,27 @@ function ActivityLog({ clientId }: { clientId: string }) {
         <p className="py-4 text-center text-sm text-muted-foreground">Nothing logged yet.</p>
       ) : (
         <ul className="space-y-4">
-          {activities.map((activity) => (
-            <li key={activity.id} className="border-l-2 border-primary pl-4 text-sm">
-              <p className="flex justify-between gap-4">
-                <span className="font-medium text-foreground">
-                  {activityLabel(activity.activity_type)}
-                </span>
-                <time dateTime={activity.created_at} className="text-xs text-muted-foreground">
-                  {format(new Date(activity.created_at), "MMM d, yyyy, p")}
-                </time>
-              </p>
-              <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
-                {activity.description}
-              </p>
-            </li>
-          ))}
+          {activities.map((activity) => {
+            const by = isShared ? find(activity.created_by) : undefined;
+            return (
+              <li key={activity.id} className="border-l-2 pl-4 text-sm">
+                <p className="flex justify-between gap-4">
+                  <span className="font-medium text-foreground">
+                    {activityLabel(activity.activity_type)}
+                    {by && (
+                      <span className="font-normal text-muted-foreground"> · {memberName(by)}</span>
+                    )}
+                  </span>
+                  <time dateTime={activity.created_at} className="text-xs text-muted-foreground">
+                    {format(new Date(activity.created_at), "MMM d, yyyy, p")}
+                  </time>
+                </p>
+                <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
+                  {activity.description}
+                </p>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

@@ -4,27 +4,29 @@ Run your agency from one place that belongs to you: leads, clients, proposals, p
 invoices and a public portfolio. You host it, and the data stays in your own
 [Supabase](https://supabase.com) project.
 
-![The dashboard with revenue, projects and tasks, filled with example data](docs/images/dashboard.png)
+![The dashboard with tasks, projects and what is coming up, filled with example data](docs/images/dashboard.png)
 
-|                                          Proposals                                           |                       Public portfolio                        |
-| :------------------------------------------------------------------------------------------: | :-----------------------------------------------------------: |
-| ![Writing a proposal, with the finished document next to the form](docs/images/proposal.png) | ![The portfolio that visitors see](docs/images/portfolio.png) |
+|                                    Projects                                    |                                          Proposals                                           |                       Public portfolio                        |
+| :----------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------: | :-----------------------------------------------------------: |
+| ![A project with its tasks and the team's discussion](docs/images/project.png) | ![Writing a proposal, with the finished document next to the form](docs/images/proposal.png) | ![The portfolio that visitors see](docs/images/portfolio.png) |
 
 ## What it does
 
 - **Leads** arrive through your contact form, your portfolio, or forms you build yourself and can
   embed in any website. Turn a lead into a client in one click.
-- **Clients** have a status, a board view and a log of calls, emails and meetings.
+- **Clients** have a status and a log of calls, emails and meetings.
 - **Proposals** show the finished document while you write. Print them, save them as PDF, or open
   them in your email app.
 - **Projects and tasks** have progress, budgets, priorities and due dates, all in one calendar.
+- **Your team** gets accounts of their own. Assign tasks, discuss them, and see each other's changes
+  without reloading. You decide who is an admin.
 - **Invoices** are numbered for you, and overdue ones stand out.
 - **Your portfolio** shows only the projects you choose, in your own colors and with your logo.
 - **Your data** can be downloaded as one file whenever you want.
 
-**What it doesn't do:** AgencyOS is for one person. It has no team accounts and no client login. It
-doesn't take payments, send email by itself, collect signatures or sync with other calendars. The
-[roadmap](docs/ROADMAP.md) shows what is planned.
+**What it doesn't do:** clients can't sign in. AgencyOS doesn't take payments, send email by itself,
+collect signatures or sync with other calendars. The [roadmap](docs/ROADMAP.md) shows what is
+planned.
 
 ## Try it on your computer
 
@@ -82,8 +84,8 @@ Then choose where it runs:
 1. In Supabase, open **Authentication > URL Configuration** and set the **Site URL** to your app's
    address, such as `https://app.youragency.com`. Add `https://app.youragency.com/**` to the redirect
    URLs. The links in emails depend on this.
-2. **Open your app and create your account right away.** The first account owns the installation, and
-   nobody can sign up after that.
+2. **Open your app and create your account right away.** The first account owns the installation.
+   After that, people can only join by invitation.
 
 Supabase asks you to confirm your email address. Without an email service of your own, it only sends
 to members of your Supabase organization, so sign up with the address you use for Supabase, or
@@ -92,9 +94,27 @@ to members of your Supabase organization, so sign up with the address you use fo
 Made a typo in the address? Delete the user in Supabase under **Authentication > Users** and sign up
 again. Never do that later on: it deletes everything in AgencyOS too.
 
+## Invite your team
+
+In AgencyOS, open **Team > Invite**, enter someone's email address and send them the link that
+appears. It works once, for 7 days, and only for that address.
+
+|                                                          | Member | Admin | Owner |
+| :------------------------------------------------------- | :----: | :---: | :---: |
+| Leads, clients, proposals, projects, tasks, the calendar |   ✓    |   ✓   |   ✓   |
+| Delete leads, clients, proposals and projects            |        |   ✓   |   ✓   |
+| Invoices, settings, services, forms and templates        |        |   ✓   |   ✓   |
+| Invite and remove people                                 |        |   ✓   |   ✓   |
+| Can't be removed                                         |        |       |   ✓   |
+
+New people confirm their address too, and that email has the same limit as yours: without an
+[email service of your own](https://supabase.com/docs/guides/auth/auth-smtp), it only reaches members
+of your Supabase organization. Connect one, or turn off **Confirm email** in Supabase under
+**Authentication > Sign In / Providers > Email**. An account still needs a valid invitation then.
+
 ## Update
 
-Download a backup first, in AgencyOS under **Settings > Account and data**.
+Download a backup first, in AgencyOS under **Settings > Backup**.
 
 ```bash
 git pull
