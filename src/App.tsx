@@ -1,186 +1,87 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { ErrorBoundary } from "@/components/app/ErrorBoundary";
+import { Loading } from "@/components/app/QueryState";
+import { OwnerOnly } from "@/components/app/OwnerOnly";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
-import Index from "./pages/Index";
-import Projects from "./pages/Projects";
-import Portfolio from "./pages/Portfolio";
-import Clients from "./pages/Clients";
-import Tasks from "./pages/Tasks";
-import Calendar from "./pages/Calendar";
-import Invoices from "./pages/Invoices";
-import Settings from "./pages/Settings";
-import Auth from "./pages/Auth";
-import FAQ from "./pages/FAQ";
-import Terms from "./pages/Terms";
-import NotFound from "./pages/NotFound";
-import Leads from "./pages/Leads";
-import Services from "./pages/Services";
-import LeadForm from "./pages/LeadForm";
-import LeadForms from "./pages/LeadForms";
-import Templates from "./pages/Templates";
-import PublicForm from "./pages/PublicForm";
+import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { queryClient } from "@/lib/query-client";
 
-const queryClient = new QueryClient();
+// Each page is its own download, so visitors to a public form don't fetch the dashboard.
+const Auth = lazy(() => import("@/pages/Auth"));
+const Calendar = lazy(() => import("@/pages/Calendar"));
+const Clients = lazy(() => import("@/pages/Clients"));
+const Contact = lazy(() => import("@/pages/Contact"));
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Help = lazy(() => import("@/pages/Help"));
+const InvoiceDocument = lazy(() => import("@/pages/InvoiceDocument"));
+const Invoices = lazy(() => import("@/pages/Invoices"));
+const LeadFormEditor = lazy(() => import("@/pages/LeadFormEditor"));
+const LeadForms = lazy(() => import("@/pages/LeadForms"));
+const Leads = lazy(() => import("@/pages/Leads"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
+const Portfolio = lazy(() => import("@/pages/Portfolio"));
+const Projects = lazy(() => import("@/pages/Projects"));
+const ProposalEditor = lazy(() => import("@/pages/ProposalEditor"));
+const Proposals = lazy(() => import("@/pages/Proposals"));
+const PublicForm = lazy(() => import("@/pages/PublicForm"));
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
+const Services = lazy(() => import("@/pages/Services"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const Tasks = lazy(() => import("@/pages/Tasks"));
+const Templates = lazy(() => import("@/pages/Templates"));
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-muted-foreground">Loading...</div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <Navigate to="/auth" replace />;
-  }
-
-  return <>{children}</>;
-}
-
-function PublicRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-muted-foreground">Loading...</div>
-      </div>
-    );
-  }
-
-  if (user) {
-    return <Navigate to="/" replace />;
-  }
-
-  return <>{children}</>;
-}
-
-function AppRoutes() {
+export default function App() {
   return (
-    <Routes>
-      <Route path="/auth" element={
-        <PublicRoute>
-          <Auth />
-        </PublicRoute>
-      } />
-      <Route path="/" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <Index />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="/projects" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <Projects />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="/portfolio" element={<Portfolio />} />
-      <Route path="/contact/:userId" element={<LeadForm />} />
-      <Route path="/forms/:formId" element={<PublicForm />} />
-      <Route path="/leads" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <Leads />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="/lead-forms" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <LeadForms />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="/services" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <Services />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="/clients" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <Clients />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="/tasks" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <Tasks />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="/calendar" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <Calendar />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="/invoices" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <Invoices />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="/settings" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <Settings />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="/templates" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <Templates />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="/faq" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <FAQ />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="/terms" element={
-        <ProtectedRoute>
-          <DashboardLayout>
-            <Terms />
-          </DashboardLayout>
-        </ProtectedRoute>
-      } />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <BrowserRouter>
+            <Suspense fallback={<Loading className="py-24" />}>
+              <Routes>
+                <Route path="/portfolio" element={<Portfolio />} />
+                {/* Links shared by older versions end with the owner's id. */}
+                <Route path="/contact/:ownerId?" element={<Contact />} />
+                <Route path="/forms/:formId" element={<PublicForm />} />
+
+                <Route path="/auth" element={<Auth />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
+
+                <Route
+                  element={
+                    <OwnerOnly>
+                      <DashboardLayout />
+                    </OwnerOnly>
+                  }
+                >
+                  <Route index element={<Dashboard />} />
+                  <Route path="/leads" element={<Leads />} />
+                  <Route path="/lead-forms" element={<LeadForms />} />
+                  <Route path="/lead-forms/:id" element={<LeadFormEditor />} />
+                  <Route path="/clients" element={<Clients />} />
+                  <Route path="/proposals" element={<Proposals />} />
+                  <Route path="/proposals/:id" element={<ProposalEditor />} />
+                  <Route path="/projects" element={<Projects />} />
+                  <Route path="/tasks" element={<Tasks />} />
+                  <Route path="/calendar" element={<Calendar />} />
+                  <Route path="/invoices" element={<Invoices />} />
+                  <Route path="/invoices/:id" element={<InvoiceDocument />} />
+                  <Route path="/services" element={<Services />} />
+                  <Route path="/templates" element={<Templates />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route path="/help" element={<Help />} />
+                  <Route path="/faq" element={<Navigate to="/help" replace />} />
+                </Route>
+
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </AuthProvider>
+        <Toaster />
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
-
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
-
-export default App;

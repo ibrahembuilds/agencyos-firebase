@@ -27,3 +27,15 @@ dist-ssr
 # Environment variables
 .env
 .env.local
+
+# Supabase CLI working files
+supabase/.branches
+supabase/.temp
+
+# Test output
+playwright-report
+test-results
+e2e/.auth
+
+# Vite writes these when it reloads its config
+vite.config.ts.timestamp-*

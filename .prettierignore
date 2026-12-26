@@ -1,0 +1,5 @@
+dist
+landing
+package-lock.json
+playwright-report
+test-results

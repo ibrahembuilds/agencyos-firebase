@@ -1,286 +1,168 @@
+import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@/contexts/AuthContext";
-import { PageHeader } from "@/components/dashboard/PageHeader";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { EmptyState } from "@/components/app/EmptyState";
+import { IconButton } from "@/components/app/IconButton";
+import { PageHeader } from "@/components/app/PageHeader";
+import { QueryState } from "@/components/app/QueryState";
+import { StatusBadge } from "@/components/app/StatusBadge";
+import { FormDialog } from "@/components/forms/FormDialog";
+import { SelectField, TextAreaField, TextField } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "sonner";
-import { Plus, Trash2, Edit, FileText, FileCheck, Mail, MessageSquare } from "lucide-react";
-import { db } from "@/lib/database";
-import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy, writeBatch } from "@/lib/database";
+import { useInsert, useRemove, useUpdate } from "@/data/crud";
+import { useTemplates, type Template } from "@/data/queries";
+import { copyText } from "@/lib/browser";
 
-interface Template {
-    id: string;
-    title: string;
-    type: 'agreement' | 'contract' | 'onboarding' | 'welcome' | 'proposal';
-    content: string;
-    created_at: string;
-}
+const TYPES = [
+  { value: "proposal", label: "Proposal" },
+  { value: "agreement", label: "Agreement" },
+  { value: "contract", label: "Contract" },
+  { value: "onboarding", label: "Onboarding message" },
+  { value: "welcome", label: "Welcome message" },
+];
 
-const TEMPLATE_TYPES = [
-    { value: 'proposal', label: 'Proposal', icon: FileText },
-    { value: 'agreement', label: 'Agreement', icon: FileCheck },
-    { value: 'contract', label: 'Contract', icon: FileCheck },
-    { value: 'onboarding', label: 'Onboarding Message', icon: MessageSquare },
-    { value: 'welcome', label: 'Welcome Message', icon: Mail },
+const EXAMPLES = [
+  {
+    title: "Standard agreement",
+    type: "agreement",
+    content:
+      "This agreement is made between [Provider Name] and [Client Name].\n\n1. Scope of work\n…\n\n2. Payment terms\n…",
+  },
+  {
+    title: "Web design proposal",
+    type: "proposal",
+    content:
+      "Dear [Client Name],\n\nThank you for telling us about your plans. Here is our proposal for your new website.\n\nTimeline: …\n\nKind regards,\n[Provider Name]",
+  },
+  {
+    title: "Welcome email",
+    type: "welcome",
+    content: "Hi [Client Name],\n\nWelcome aboard! Here is what happens next.\n\n…",
+  },
 ];
 
 export default function Templates() {
-    const { user } = useAuth();
-    const queryClient = useQueryClient();
-    const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
-    const [isEditorOpen, setIsEditorOpen] = useState(false);
-    const [newTemplate, setNewTemplate] = useState<{ title: string, type: string, content: string }>({
-        title: '',
-        type: 'proposal',
-        content: ''
-    });
+  const templates = useTemplates();
+  const addExamples = useInsert("templates", "Examples added");
+  const remove = useRemove("templates", "Template deleted");
+  // Undefined when closed, null for a new template.
+  const [editing, setEditing] = useState<Template | null>();
 
-    const { data: templates = [], isLoading } = useQuery({
-        queryKey: ["templates", user?.id],
-        queryFn: async () => {
-            if (!user?.id) return [];
-            const q = query(
-                collection(db, "templates"),
-                where("user_id", "==", user.id),
-                orderBy("created_at", "desc")
-            );
-            const snapshot = await getDocs(q);
-            return snapshot.docs.map(d => ({ id: d.id, ...d.data() })) as Template[];
-        },
-        enabled: !!user,
-    });
-
-    const createTemplate = useMutation({
-        mutationFn: async () => {
-            await addDoc(collection(db, "templates"), {
-                user_id: user!.id,
-                title: newTemplate.title,
-                type: newTemplate.type,
-                content: newTemplate.content,
-                created_at: new Date().toISOString()
-            });
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["templates"] });
-            toast.success("Template created successfully");
-            setIsEditorOpen(false);
-            setNewTemplate({ title: '', type: 'proposal', content: '' });
-        },
-        onError: (err) => {
-            toast.error("Failed to create template");
-            console.error(err);
+  return (
+    <>
+      <PageHeader title="Templates" description="Text you use again and again.">
+        <Button onClick={() => setEditing(null)}>
+          <Plus /> New template
+        </Button>
+      </PageHeader>
+      <QueryState query={templates}>
+        {(templates) =>
+          templates.length === 0 ? (
+            <EmptyState
+              title="No templates yet"
+              description="Proposal templates can be picked while writing a proposal. Copy the others into an email or document."
+            >
+              <Button onClick={() => setEditing(null)}>
+                <Plus /> New template
+              </Button>
+              <Button
+                variant="outline"
+                disabled={addExamples.isPending}
+                onClick={() => addExamples.mutate(EXAMPLES)}
+              >
+                Add examples
+              </Button>
+            </EmptyState>
+          ) : (
+            <ul className="grid animate-slide-up gap-6 md:grid-cols-2 xl:grid-cols-3">
+              {templates.map((template) => (
+                <li key={template.id} className="panel flex flex-col gap-3 p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="text-base text-foreground">{template.title}</h2>
+                    <StatusBadge tone="gray">
+                      {TYPES.find((type) => type.value === template.type)?.label ?? template.type}
+                    </StatusBadge>
+                  </div>
+                  <p className="line-clamp-4 flex-1 whitespace-pre-line text-sm text-muted-foreground">
+                    {template.content || "Empty"}
+                  </p>
+                  <div className="-mb-2 -mr-2 flex justify-end">
+                    <IconButton
+                      label={`Copy ${template.title}`}
+                      icon={Copy}
+                      onClick={() => void copyText(template.content)}
+                    />
+                    <IconButton
+                      label={`Edit ${template.title}`}
+                      icon={Pencil}
+                      onClick={() => setEditing(template)}
+                    />
+                    <ConfirmDelete
+                      what={`the template ${template.title}`}
+                      onConfirm={() => remove.mutate(template.id)}
+                    >
+                      <IconButton
+                        label={`Delete ${template.title}`}
+                        icon={Trash2}
+                        className="text-destructive"
+                      />
+                    </ConfirmDelete>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
         }
-    });
+      </QueryState>
+      {editing !== undefined && (
+        <TemplateForm template={editing} onClose={() => setEditing(undefined)} />
+      )}
+    </>
+  );
+}
 
-    const updateTemplate = useMutation({
-        mutationFn: async () => {
-            if (!selectedTemplate) return;
-            await updateDoc(doc(db, "templates", selectedTemplate.id), {
-                title: newTemplate.title,
-                type: newTemplate.type,
-                content: newTemplate.content,
-            });
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["templates"] });
-            toast.success("Template updated successfully");
-            setIsEditorOpen(false);
-            setSelectedTemplate(null);
-            setNewTemplate({ title: '', type: 'proposal', content: '' });
-        },
-        onError: (err) => {
-            toast.error("Failed to update template");
-            console.error(err);
+function TemplateForm({ template, onClose }: { template: Template | null; onClose: () => void }) {
+  const [form, setForm] = useState({
+    title: template?.title ?? "",
+    type: template?.type ?? "proposal",
+    content: template?.content ?? "",
+  });
+  const set = (values: Partial<typeof form>) => setForm({ ...form, ...values });
+  const insert = useInsert("templates", "Template created");
+  const update = useUpdate("templates", "Template saved");
+
+  return (
+    <FormDialog
+      title={template ? "Edit template" : "New template"}
+      submitLabel={template ? "Save template" : "Create template"}
+      pending={insert.isPending || update.isPending}
+      onSubmit={() =>
+        template
+          ? update.mutate({ id: template.id, ...form }, { onSuccess: onClose })
+          : insert.mutate(form, { onSuccess: onClose })
+      }
+      onClose={onClose}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="Title" value={form.title} onChange={(title) => set({ title })} required />
+        <SelectField
+          label="Type"
+          value={form.type}
+          onChange={(type) => set({ type })}
+          options={TYPES}
+        />
+      </div>
+      <TextAreaField
+        label="Text"
+        rows={12}
+        hint={
+          form.type === "proposal"
+            ? "In a proposal, [Client Name], [Client Company] and [Provider Name] are filled in for you."
+            : undefined
         }
-    });
-
-    const deleteTemplate = useMutation({
-        mutationFn: async (id: string) => {
-            await deleteDoc(doc(db, "templates", id));
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["templates"] });
-            toast.success("Template deleted");
-        }
-    });
-
-    const seedDefaults = useMutation({
-        mutationFn: async () => {
-            const defaults = [
-                {
-                    title: "Standard Agreement",
-                    type: "agreement",
-                    content: "This AGREEMENT is made between [Provider Name] and [Client Name]...\n\n1. SCOPE OF WORK\n...\n2. PAYMENT TERMS\n..."
-                },
-                {
-                    title: "Web Design Proposal",
-                    type: "proposal",
-                    content: "Dear [Client Name],\n\nWe are pleased to present this proposal for your website redesign...\n\n---\nTimeline: 4 Weeks\nTotal Investment: $5,000"
-                },
-                {
-                    title: "Welcome Email",
-                    type: "welcome",
-                    content: "Hi [Name],\n\nWelcome aboard! We are thrilled to have you as a client. Here is what to expect next..."
-                }
-            ];
-
-            const batch = writeBatch(db);
-            defaults.forEach(d => {
-                const docRef = doc(collection(db, "templates"));
-                batch.set(docRef, { ...d, user_id: user!.id, created_at: new Date().toISOString() });
-            });
-            await batch.commit();
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["templates"] });
-            toast.success("Default templates added");
-        },
-        onError: (err) => {
-            toast.error("Failed to seed templates");
-            console.error(err);
-        }
-    });
-
-
-    const handleEdit = (template: Template) => {
-        setSelectedTemplate(template);
-        setNewTemplate({
-            title: template.title,
-            type: template.type,
-            content: template.content
-        });
-        setIsEditorOpen(true);
-    };
-
-    const handleCreate = () => {
-        setSelectedTemplate(null);
-        setNewTemplate({ title: '', type: 'proposal', content: '' });
-        setIsEditorOpen(true);
-    }
-
-    if (isLoading) {
-        return (
-            <div className="p-4 md:p-8">
-                <PageHeader title="Templates" description="Manage your document and message templates." />
-                <div className="text-muted-foreground">Loading...</div>
-            </div>
-        );
-    }
-
-    return (
-        <div className="p-4 md:p-8">
-            <PageHeader
-                title="Templates"
-                description="Manage your document and message templates."
-                action={
-                    <div className="flex gap-2">
-                        {templates.length === 0 && (
-                            <Button variant="outline" onClick={() => seedDefaults.mutate()} disabled={seedDefaults.isPending} className="gap-2">
-                                <FileCheck className="w-4 h-4" />
-                                Generate Defaults
-                            </Button>
-                        )}
-                        <Button onClick={handleCreate} className="gap-2">
-                            <Plus className="w-4 h-4" />
-                            Create Template
-                        </Button>
-                    </div>
-                }
-            />
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
-                {templates.map((template) => {
-                    const typeConfig = TEMPLATE_TYPES.find(t => t.value === template.type) || TEMPLATE_TYPES[0];
-                    const Icon = typeConfig.icon;
-                    return (
-                        <Card key={template.id} className="hover:shadow-md transition-shadow">
-                            <CardHeader className="pb-3">
-                                <div className="flex justify-between items-start">
-                                    <div className="p-2 bg-primary/10 rounded-lg w-fit mb-2">
-                                        <Icon className="w-4 h-4 text-primary" />
-                                    </div>
-                                    <div className="text-xs text-muted-foreground uppercase font-bold tracking-wider">{typeConfig.label}</div>
-                                </div>
-                                <CardTitle className="line-clamp-1">{template.title}</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <CardDescription className="line-clamp-3 text-xs bg-muted/50 p-2 rounded">
-                                    {template.content}
-                                </CardDescription>
-                            </CardContent>
-                            <CardFooter className="flex justify-end gap-2 border-t pt-4">
-                                <Button variant="outline" size="sm" onClick={() => handleEdit(template)}>
-                                    <Edit className="w-4 h-4 mr-2" /> Edit
-                                </Button>
-                                <Button variant="destructive" size="sm" onClick={() => deleteTemplate.mutate(template.id)}>
-                                    <Trash2 className="w-4 h-4" />
-                                </Button>
-                            </CardFooter>
-                        </Card>
-                    );
-                })}
-                {templates.length === 0 && (
-                    <div className="col-span-full text-center py-12 text-muted-foreground bg-muted/10 rounded-xl border border-dashed">
-                        No templates created yet. Click "Create Template" to get started.
-                    </div>
-                )}
-            </div>
-
-            <Dialog open={isEditorOpen} onOpenChange={setIsEditorOpen}>
-                <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle>{selectedTemplate ? 'Edit Template' : 'New Template'}</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label>Template Title</Label>
-                                <Input
-                                    value={newTemplate.title}
-                                    onChange={(e) => setNewTemplate({ ...newTemplate, title: e.target.value })}
-                                    placeholder="e.g. Standard Proposal"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Type</Label>
-                                <select
-                                    className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                    value={newTemplate.type}
-                                    onChange={(e) => setNewTemplate({ ...newTemplate, type: e.target.value })}
-                                >
-                                    {TEMPLATE_TYPES.map(t => (
-                                        <option key={t.value} value={t.value}>{t.label}</option>
-                                    ))}
-                                </select>
-                            </div>
-                        </div>
-                        <div className="space-y-2">
-                            <Label>Content</Label>
-                            <div className="text-xs text-muted-foreground mb-1">
-                                Use this content in your proposals or messages.
-                            </div>
-                            <Textarea
-                                value={newTemplate.content}
-                                onChange={(e) => setNewTemplate({ ...newTemplate, content: e.target.value })}
-                                className="min-h-[300px] font-mono text-sm"
-                                placeholder="Type your template content here..."
-                            />
-                        </div>
-                        <Button
-                            className="w-full"
-                            onClick={() => selectedTemplate ? updateTemplate.mutate() : createTemplate.mutate()}
-                            disabled={createTemplate.isPending || updateTemplate.isPending}
-                        >
-                            {createTemplate.isPending || updateTemplate.isPending ? 'Saving...' : 'Save Template'}
-                        </Button>
-                    </div>
-                </DialogContent>
-            </Dialog>
-        </div>
-    );
+        value={form.content}
+        onChange={(content) => set({ content })}
+      />
+    </FormDialog>
+  );
 }
