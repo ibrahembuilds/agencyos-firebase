@@ -81,6 +81,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .hero-proof p { margin: 0; color: #757987; font-size: 11px; line-height: 1.55; }
 .hero-proof strong { color: #363a48; font-size: 12px; }
 .product-stage { position: relative; min-width: 0; perspective: 1200px; }
+.stage-caption { margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: var(--muted); text-align: center; }
 .app-window { overflow: hidden; border: 1px solid rgba(178,180,195,.7); border-radius: 18px; background: #fff; box-shadow: 0 42px 100px rgba(27,28,52,.18), 0 3px 7px rgba(25,27,52,.08); transform: rotateY(-2.5deg) rotateX(1deg); }
 .window-bar { height: 40px; display: grid; grid-template-columns: 100px 1fr 100px; align-items: center; padding: 0 13px; border-bottom: 1px solid #ececf1; background: #fafafd; color: #9699a6; font-size: 8px; }
 .window-dots { display: flex; gap: 5px; }
@@ -269,8 +270,8 @@ footer { padding: 70px 0 25px; color: #b9bdca; background: var(--night); }.foote
   <body>
     <div class="announcement">
       <span class="announcement-dot"></span>
-      Founding Agency Program is open — lifetime licenses from $1,490
-      <a href="#pricing">View offer</a>
+      AgencyOS is a working MVP for one agency owner. Licences are not on sale yet.
+      <a href="#modules">See what works today</a>
     </div>
 
     <header class="site-header" id="top">
@@ -305,23 +306,21 @@ footer { padding: 70px 0 25px; color: #b9bdca; background: var(--night); }.foote
             <div class="eyebrow"><span>Private by design</span> One install. One agency. Your data.</div>
             <h1>Your agency should run like a <em>system.</em></h1>
             <p class="hero-lead">
-              Replace scattered spreadsheets, chats, project tools, and payment trackers with one branded operating system—from first lead to final payment.
+              Replace scattered spreadsheets, chats, project tools, and payment trackers with one branded operating system—from first lead to paid invoice.
             </p>
             <div class="hero-actions">
               <a class="button button-primary" href="#demo">See AgencyOS for your workflow <span>→</span></a>
               <a class="button button-ghost" href="#fit-check">Find what your agency needs</a>
             </div>
             <div class="hero-proof">
-              <div class="avatar-stack" aria-hidden="true">
-                <span>AM</span><span>SK</span><span>JL</span><span>+8</span>
-              </div>
               <p><strong>Built for service businesses</strong><br>AI, development, creative, and marketing agencies</p>
             </div>
           </div>
 
-          <div class="product-stage reveal" data-delay="120">
+          <div class="product-stage reveal" data-delay="120" aria-describedby="stage-caption">
+            <p class="stage-caption" id="stage-caption">Illustration with sample data. These are not real customers or figures.</p>
             <div class="stage-note note-one"><span>●</span> Invoice paid <strong>$8,400</strong></div>
-            <div class="stage-note note-two"><span>✓</span> Deliverable approved</div>
+            <div class="stage-note note-two"><span>✓</span> Task completed</div>
             <div class="app-window">
               <div class="window-bar">
                 <div class="window-dots"><i></i><i></i><i></i></div>
@@ -363,9 +362,9 @@ footer { padding: 70px 0 25px; color: #b9bdca; background: var(--night); }.foote
                     </article>
                     <article class="focus-card">
                       <div class="card-title"><div><strong>Needs attention</strong><small>Today</small></div><i>4</i></div>
-                      <div class="focus-row"><span class="status amber"></span><div><strong>Atlas redesign</strong><small>Client feedback overdue</small></div><b>2d</b></div>
-                      <div class="focus-row"><span class="status purple"></span><div><strong>NCASE portal</strong><small>Milestone review</small></div><b>4h</b></div>
-                      <div class="focus-row"><span class="status green"></span><div><strong>Retainer renewal</strong><small>Proposal viewed</small></div><b>Now</b></div>
+                      <div class="focus-row"><span class="status amber"></span><div><strong>Atlas redesign</strong><small>Invoice overdue</small></div><b>2d</b></div>
+                      <div class="focus-row"><span class="status purple"></span><div><strong>Brand refresh</strong><small>Deadline today</small></div><b>4h</b></div>
+                      <div class="focus-row"><span class="status green"></span><div><strong>New lead</strong><small>Website form</small></div><b>Now</b></div>
                     </article>
                   </div>
                 </div>
@@ -390,9 +389,9 @@ footer { padding: 70px 0 25px; color: #b9bdca; background: var(--night); }.foote
             <p>Work is not failing because your team lacks talent. It fails when ownership, client decisions, scope, files, and money live in different places.</p>
           </div>
           <div class="pain-grid">
-            <article class="pain-card reveal"><span>01</span><div class="pain-icon">⌁</div><h3>Leads go cold</h3><p>Follow-ups depend on memory, conversations disappear, and nobody sees the real pipeline.</p><b>AgencyOS response</b><small>One sales pipeline with ownership, value, activity, and next actions.</small></article>
-            <article class="pain-card reveal" data-delay="80"><span>02</span><div class="pain-icon">⌛</div><h3>Projects drift</h3><p>Scope expands quietly while deadlines, approvals, and responsibilities become unclear.</p><b>AgencyOS response</b><small>Milestones, responsibilities, client approvals, and change requests in one timeline.</small></article>
-            <article class="pain-card reveal" data-delay="160"><span>03</span><div class="pain-icon">◇</div><h3>Profit stays invisible</h3><p>Revenue looks healthy until contractor cost, unpaid work, and overdue invoices are counted.</p><b>AgencyOS response</b><small>Project cost, time, invoices, expenses, and profitability connected together.</small></article>
+            <article class="pain-card reveal"><span>01</span><div class="pain-icon">⌁</div><h3>Leads go cold</h3><p>Follow-ups depend on memory, conversations disappear, and nobody sees the real pipeline.</p><b>AgencyOS response</b><small>Every lead in one list with its status, budget, deadline and the services it asked for.</small></article>
+            <article class="pain-card reveal" data-delay="80"><span>02</span><div class="pain-icon">⌛</div><h3>Projects drift</h3><p>Scope expands quietly while deadlines, approvals, and responsibilities become unclear.</p><b>AgencyOS response</b><small>Projects with tasks, deadlines, budgets and progress, linked to the client.</small></article>
+            <article class="pain-card reveal" data-delay="160"><span>03</span><div class="pain-icon">◇</div><h3>Profit stays invisible</h3><p>Revenue looks healthy until contractor cost, unpaid work, and overdue invoices are counted.</p><b>AgencyOS response</b><small>Project budgets, invoices and payment status on one dashboard. Cost and profit tracking are on the roadmap.</small></article>
           </div>
         </div>
       </section>
@@ -408,8 +407,8 @@ footer { padding: 70px 0 25px; color: #b9bdca; background: var(--night); }.foote
             <article><span>01</span><div>Lead</div><p>Capture and qualify</p></article><i>→</i>
             <article><span>02</span><div>Proposal</div><p>Scope and approve</p></article><i>→</i>
             <article><span>03</span><div>Project</div><p>Plan and deliver</p></article><i>→</i>
-            <article><span>04</span><div>Approval</div><p>Review and sign off</p></article><i>→</i>
-            <article><span>05</span><div>Payment</div><p>Invoice and collect</p></article>
+            <article><span>04</span><div>Approval</div><p>On the roadmap</p></article><i>→</i>
+            <article><span>05</span><div>Invoice</div><p>Bill and track payment</p></article>
           </div>
           <div class="workflow-result reveal">
             <span class="result-icon">↗</span>
@@ -426,8 +425,8 @@ footer { padding: 70px 0 25px; color: #b9bdca; background: var(--night); }.foote
             <p>Start with the simple MVP, then enable deeper modules as your operation matures. Internal and client-visible information remain clearly separated.</p>
           </div>
           <div class="module-grid">
-            <article class="module-card featured reveal"><div class="module-top"><span class="module-icon">◎</span><small class="available">MVP available</small></div><h3>Sales &amp; CRM</h3><p>Manage leads, client companies, contacts, pipeline stages, follow-ups, forms, and complete relationship history.</p><ul><li>Lead capture forms</li><li>Client database</li><li>Activity timeline</li><li>Lead-to-client conversion</li></ul></article>
-            <article class="module-card reveal"><div class="module-top"><span class="module-icon">▣</span><small class="available">MVP available</small></div><h3>Project delivery</h3><p>Control projects, tasks, deadlines, budgets, progress, files, and portfolio visibility.</p><ul><li>Projects and tasks</li><li>Progress and deadlines</li><li>Project images</li><li>Public portfolio</li></ul></article>
+            <article class="module-card featured reveal"><div class="module-top"><span class="module-icon">◎</span><small class="available">MVP available</small></div><h3>Sales &amp; CRM</h3><p>Manage leads, clients, lead statuses, public lead forms, and each client's activity history.</p><ul><li>Lead capture forms</li><li>Client database</li><li>Activity timeline</li><li>Lead-to-client conversion</li></ul></article>
+            <article class="module-card reveal"><div class="module-top"><span class="module-icon">▣</span><small class="available">MVP available</small></div><h3>Project delivery</h3><p>Control projects, tasks, deadlines, budgets, progress, project images, and portfolio visibility.</p><ul><li>Projects and tasks</li><li>Progress and deadlines</li><li>Project images</li><li>Public portfolio</li></ul></article>
             <article class="module-card reveal"><div class="module-top"><span class="module-icon">◇</span><small class="available">MVP available</small></div><h3>Finance</h3><p>Create invoices, monitor payment status, and see revenue signals on the operating dashboard.</p><ul><li>Invoice records</li><li>Payment status</li><li>Revenue overview</li><li>Project budgets</li></ul></article>
             <article class="module-card reveal"><div class="module-top"><span class="module-icon">✦</span><small class="planned">Pro roadmap</small></div><h3>Proposals &amp; contracts</h3><p>Turn qualified opportunities into approved scope with versioned proposals, signatures, and payment schedules.</p><ul><li>Secure client links</li><li>E-signatures</li><li>Version history</li><li>Project creation</li></ul></article>
             <article class="module-card reveal"><div class="module-top"><span class="module-icon">◫</span><small class="planned">Pro roadmap</small></div><h3>Client portal</h3><p>Give every client a branded space for progress, files, decisions, approvals, invoices, and support.</p><ul><li>Approval workflow</li><li>Client-visible timeline</li><li>Files and comments</li><li>Change requests</li></ul></article>
@@ -483,8 +482,8 @@ footer { padding: 70px 0 25px; color: #b9bdca; background: var(--night); }.foote
           <div class="ownership-panel reveal">
             <div class="eyebrow">Your agency. Your infrastructure.</div>
             <h2>Software that becomes part of the business—not another monthly dependency.</h2>
-            <p>AgencyOS is designed for a private installation on your server and domain, with your visual identity, operating rules, team permissions, and client experience.</p>
-            <div class="ownership-list"><span><i>01</i><b>Your domain</b><small>agency.yourcompany.com</small></span><span><i>02</i><b>Your branding</b><small>Logo, colors, language, client portal</small></span><span><i>03</i><b>Your data</b><small>Private installation and controlled backups</small></span><span><i>04</i><b>Your workflow</b><small>Statuses, roles, templates, and automations</small></span></div>
+            <p>AgencyOS is designed for a private installation on your server and domain, with your visual identity and your data. Team permissions and the client portal are on the roadmap.</p>
+            <div class="ownership-list"><span><i>01</i><b>Your domain</b><small>agency.yourcompany.com</small></span><span><i>02</i><b>Your branding</b><small>Logo and colors</small></span><span><i>03</i><b>Your data</b><small>Private installation and controlled backups</small></span><span><i>04</i><b>Your workflow</b><small>Statuses and templates today; roles and automations later</small></span></div>
           </div>
           <div class="customization-card reveal" data-delay="100">
             <div class="custom-head"><span>Workspace preview</span><small>Live customization</small></div>
@@ -502,13 +501,13 @@ footer { padding: 70px 0 25px; color: #b9bdca; background: var(--night); }.foote
 
       <section class="section pricing-section" id="pricing">
         <div class="container">
-          <div class="section-heading centered reveal"><div class="eyebrow">Founding pricing</div><h2>Own the operating system.</h2><p>One-time license pricing for early agency installations. Hosting, third-party services, and custom implementation are separate.</p></div>
+          <div class="section-heading centered reveal"><div class="eyebrow">Planned pricing</div><h2>Own the operating system.</h2><p>Planned one-time licence prices for the first agency installations. Nothing is on sale yet: today the MVP runs for one owner account. Hosting, third-party services, and custom implementation are separate.</p></div>
           <div class="pricing-grid">
-            <article class="price-card reveal"><div><span class="price-name">Small Agency</span><p>For founder-led teams moving out of spreadsheets.</p></div><div class="price"><sup>$</sup><strong>1,490</strong><small>one-time license</small></div><ul><li>Up to 5 internal users</li><li>CRM, projects, tasks, forms</li><li>Invoices and portfolio</li><li>Brand customization</li><li>Self-hosting documentation</li></ul><a class="button button-ghost full-button" href="#demo">Join founding program</a></article>
-            <article class="price-card popular reveal" data-delay="80"><div class="popular-label">Best for growing agencies</div><div><span class="price-name">Agency Pro</span><p>For agencies that need controlled team and client workflows.</p></div><div class="price"><sup>$</sup><strong>3,490</strong><small>one-time license</small></div><ul><li>Up to 25 internal users</li><li>Everything in Small Agency</li><li>Team roles and permissions*</li><li>Client portal and approvals*</li><li>Priority implementation support</li></ul><a class="button button-primary full-button" href="#demo">Reserve Agency Pro</a><small class="roadmap-note">*Delivered through the Pro roadmap; scope confirmed before purchase.</small></article>
+            <article class="price-card reveal"><div><span class="price-name">Small Agency</span><p>For founder-led teams moving out of spreadsheets.</p></div><div class="price"><sup>$</sup><strong>1,490</strong><small>one-time license</small></div><ul><li>Up to 5 internal users*</li><li>CRM, projects, tasks, forms</li><li>Invoices and portfolio</li><li>Brand customization</li><li>Self-hosting documentation</li></ul><a class="button button-ghost full-button" href="#demo">Ask about early access</a></article>
+            <article class="price-card popular reveal" data-delay="80"><div class="popular-label">Best for growing agencies</div><div><span class="price-name">Agency Pro</span><p>For agencies that need controlled team and client workflows.</p></div><div class="price"><sup>$</sup><strong>3,490</strong><small>one-time license</small></div><ul><li>Up to 25 internal users*</li><li>Everything in Small Agency</li><li>Team roles and permissions*</li><li>Client portal and approvals*</li><li>Priority implementation support</li></ul><a class="button button-primary full-button" href="#demo">Ask about Agency Pro</a></article>
             <article class="price-card reveal" data-delay="160"><div><span class="price-name">Private Enterprise</span><p>For established agencies requiring deployment and workflow customization.</p></div><div class="price custom-price"><strong>Custom</strong><small>from $8,000</small></div><ul><li>Private deployment planning</li><li>Custom roles and workflows</li><li>Data migration support</li><li>Integration development</li><li>Training and launch support</li></ul><a class="button button-ghost full-button" href="#demo">Discuss implementation</a></article>
           </div>
-          <p class="pricing-clarity">Current MVP capabilities and roadmap features are clearly identified before any agreement. No unfinished capability is sold as complete.</p>
+          <p class="pricing-clarity">*Team users, roles, the client portal and approvals arrive with the Pro roadmap; scope is confirmed before any purchase. No unfinished capability is sold as complete.</p>
         </div>
       </section>
 
@@ -527,13 +526,13 @@ footer { padding: 70px 0 25px; color: #b9bdca; background: var(--night); }.foote
 
       <section class="section final-cta" id="demo">
         <div class="container cta-panel reveal">
-          <div><div class="eyebrow light">Build the agency machine</div><h2>Show us how work moves through your agency.</h2><p>We will map the gaps, identify the highest-value modules, and show what your first AgencyOS installation should include.</p></div>
-          <form class="demo-form" id="demo-form">
-            <label><span>Work email</span><input type="email" placeholder="you@agency.com" required></label>
-            <label><span>Agency size</span><select required><option value="">Select team size</option><option>1–2 people</option><option>3–10 people</option><option>11–30 people</option><option>31+ people</option></select></label>
+          <div><div class="eyebrow light">Build the agency machine</div><h2>Show us how work moves through your agency.</h2><p>Tell me how work moves through your agency. I will show you what the MVP covers today and what is still on the roadmap.</p></div>
+          <form class="demo-form" id="demo-form" data-contact="hello@ibrahemahmed.com">
+            <label><span>Work email</span><input type="email" name="email" placeholder="you@agency.com" required></label>
+            <label><span>Agency size</span><select name="size" required><option value="">Select team size</option><option>1–2 people</option><option>3–10 people</option><option>11–30 people</option><option>31+ people</option></select></label>
             <button class="button button-primary" type="submit">Request a private demo <span>→</span></button>
-            <small>No payment. First we verify that AgencyOS fits your operation.</small>
-            <div class="form-success" role="status">Demo request captured. Connect this form to your email or CRM before publishing.</div>
+            <small>No payment. This opens your email app with the request ready to send.</small>
+            <div class="form-success" role="status">Your email app should now be open with the request. Send it from there.</div>
           </form>
         </div>
       </section>
@@ -680,9 +679,16 @@ document.querySelectorAll('.color-row button').forEach((button) => {
   });
 });
 
+// The page has no backend, so the request is sent as an email from the
+// visitor's own mail app rather than collected and silently dropped.
 document.querySelector('#demo-form')?.addEventListener('submit', (event) => {
   event.preventDefault();
-  event.currentTarget.querySelector('.form-success').classList.add('active');
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const subject = 'AgencyOS demo request';
+  const body = `Work email: ${data.get('email')}\nAgency size: ${data.get('size')}\n\nHow work moves through our agency:\n`;
+  window.location.href = `mailto:${form.dataset.contact}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  form.querySelector('.form-success').classList.add('active');
 });
 
 document.querySelector('#year').textContent = new Date().getFullYear();
