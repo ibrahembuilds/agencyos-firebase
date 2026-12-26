@@ -1,275 +1,203 @@
-import { Plus, Trash2 } from "lucide-react";
-import { TaskItem } from "@/components/dashboard/TaskItem";
-import { PageHeader } from "@/components/dashboard/PageHeader";
-import { Button } from "@/components/ui/button";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@/contexts/AuthContext";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { toast } from "sonner";
-import { db } from "@/lib/database";
-import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy, getDoc } from "@/lib/database";
-
-interface Task {
-  id: string;
-  title: string;
-  priority: string;
-  completed: boolean;
-  projects?: { name: string } | null;
-}
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { EmptyState } from "@/components/app/EmptyState";
+import { IconButton } from "@/components/app/IconButton";
+import { PageHeader } from "@/components/app/PageHeader";
+import { QueryState } from "@/components/app/QueryState";
+import { StatusBadge } from "@/components/app/StatusBadge";
+import { TaskCheckbox } from "@/components/dashboard/TaskCheckbox";
+import { FormDialog } from "@/components/forms/FormDialog";
+import { SelectField, TextAreaField, TextField } from "@/components/forms/fields";
+import { Button } from "@/components/ui/button";
+import { useInsert, useRemove, useUpdate } from "@/data/crud";
+import { useProjects, useTasks, type Task } from "@/data/queries";
+import { formatDay, today } from "@/lib/dates";
+import { PRIORITY, statusOf, statusOptions } from "@/lib/statuses";
+import { cn } from "@/lib/utils";
 
 export default function Tasks() {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [newTask, setNewTask] = useState({
-    title: '',
-    project_id: '',
-    priority: 'medium',
-    due_date: ''
-  });
-
-  const { data: tasks = [], isLoading } = useQuery({
-    queryKey: ['tasks', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-      const q = query(
-        collection(db, "tasks"),
-        where("user_id", "==", user.id),
-        orderBy("created_at", "desc")
-      );
-      const snapshot = await getDocs(q);
-
-      const tasksWithProjects = await Promise.all(snapshot.docs.map(async (taskDoc) => {
-        const data = taskDoc.data();
-        let projectName = "No project";
-        if (data.project_id) {
-          const pSnap = await getDoc(doc(db, "projects", data.project_id));
-          if (pSnap.exists()) {
-            projectName = pSnap.data().name;
-          }
-        }
-        return {
-          id: taskDoc.id,
-          ...data,
-          projects: { name: projectName }
-        };
-      }));
-
-      return tasksWithProjects.sort((a: any, b: any) => Number(a.completed) - Number(b.completed)) as Task[];
-    },
-    enabled: !!user
-  });
-
-  const { data: projects = [] } = useQuery({
-    queryKey: ['projects-list', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-      const q = query(collection(db, "projects"), where("user_id", "==", user.id), orderBy("name"));
-      const snapshot = await getDocs(q);
-      return snapshot.docs.map(d => ({ id: d.id, name: d.data().name }));
-    },
-    enabled: !!user
-  });
-
-  const createTask = useMutation({
-    mutationFn: async () => {
-      if (!user?.id) return;
-      await addDoc(collection(db, "tasks"), {
-        user_id: user.id,
-        title: newTask.title,
-        project_id: newTask.project_id || null,
-        priority: newTask.priority,
-        due_date: newTask.due_date || null,
-        completed: false,
-        created_at: new Date().toISOString()
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      setOpen(false);
-      setNewTask({ title: '', project_id: '', priority: 'medium', due_date: '' });
-      toast.success("Task created successfully");
-    },
-    onError: (error) => {
-      toast.error("Failed to create task");
-      console.error(error);
-    }
-  });
-
-  const toggleTask = useMutation({
-    mutationFn: async ({ id, completed }: { id: string; completed: boolean }) => {
-      await updateDoc(doc(db, "tasks", id), { completed });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-    }
-  });
-
-  const deleteTask = useMutation({
-    mutationFn: async (id: string) => {
-      await deleteDoc(doc(db, "tasks", id));
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      toast.success("Task deleted");
-    }
-  });
-
-  if (isLoading) {
-    return (
-      <div className="p-4 md:p-8">
-        <PageHeader title="Tasks" description="Track and manage your to-do list." />
-        <div className="text-muted-foreground">Loading...</div>
-      </div>
-    );
-  }
-
-  const pendingTasks = tasks.filter(t => !t.completed);
-  const completedTasks = tasks.filter(t => t.completed);
+  const tasks = useTasks();
+  // Undefined when closed, null for a new task.
+  const [editing, setEditing] = useState<Task | null>();
 
   return (
-    <div className="p-4 md:p-8">
-      <PageHeader
-        title="Tasks"
-        description="Track and manage your to-do list."
-        action={
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button className="gap-2">
-                <Plus className="w-4 h-4" />
-                Add Task
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="glass border-border">
-              <DialogHeader>
-                <DialogTitle>Create New Task</DialogTitle>
-              </DialogHeader>
-              <form onSubmit={(e) => { e.preventDefault(); createTask.mutate(); }} className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Task Title</Label>
-                  <Input
-                    value={newTask.title}
-                    onChange={(e) => setNewTask({ ...newTask, title: e.target.value })}
-                    required
-                    className="bg-muted/50"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Project (optional)</Label>
-                  <Select value={newTask.project_id} onValueChange={(v) => setNewTask({ ...newTask, project_id: v })}>
-                    <SelectTrigger className="bg-muted/50">
-                      <SelectValue placeholder="Select a project" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {projects.map((project) => (
-                        <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Priority</Label>
-                    <Select value={newTask.priority} onValueChange={(v) => setNewTask({ ...newTask, priority: v })}>
-                      <SelectTrigger className="bg-muted/50">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="high">High</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="low">Low</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Due Date</Label>
-                    <Input
-                      type="date"
-                      value={newTask.due_date}
-                      onChange={(e) => setNewTask({ ...newTask, due_date: e.target.value })}
-                      className="bg-muted/50"
-                    />
-                  </div>
-                </div>
-                <Button type="submit" className="w-full" disabled={createTask.isPending}>
-                  {createTask.isPending ? "Creating..." : "Create Task"}
+    <>
+      <PageHeader title="Tasks" description="What needs doing, soonest first.">
+        <Button onClick={() => setEditing(null)}>
+          <Plus /> Add task
+        </Button>
+      </PageHeader>
+      <QueryState query={tasks}>
+        {(tasks) => {
+          if (tasks.length === 0) {
+            return (
+              <EmptyState title="No tasks yet" description="Add a task to keep track of your work.">
+                <Button onClick={() => setEditing(null)}>
+                  <Plus /> Add task
                 </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
-        }
-      />
+              </EmptyState>
+            );
+          }
+          return (
+            <div className="animate-slide-up space-y-8">
+              <TaskList
+                title="To do"
+                empty="All done. Nice work."
+                tasks={tasks.filter((task) => !task.completed)}
+                onEdit={setEditing}
+              />
+              <TaskList
+                title="Done"
+                empty="Finished tasks end up here."
+                tasks={tasks.filter((task) => task.completed)}
+                onEdit={setEditing}
+              />
+            </div>
+          );
+        }}
+      </QueryState>
+      {editing !== undefined && <TaskForm task={editing} onClose={() => setEditing(undefined)} />}
+    </>
+  );
+}
 
+interface TaskListProps {
+  title: string;
+  empty: string;
+  tasks: Task[];
+  onEdit: (task: Task) => void;
+}
+
+function TaskList({ title, empty, tasks, onEdit }: TaskListProps) {
+  const remove = useRemove("tasks", "Task deleted");
+  return (
+    <section>
+      <h2 className="mb-3 text-lg text-foreground">
+        {title} <span className="font-normal text-muted-foreground">({tasks.length})</span>
+      </h2>
       {tasks.length === 0 ? (
-        <div className="glass rounded-xl p-12 text-center max-w-3xl">
-          <h3 className="text-lg font-medium text-foreground mb-2">No tasks yet</h3>
-          <p className="text-muted-foreground mb-4">Create your first task to get started.</p>
-          <Button onClick={() => setOpen(true)}>
-            <Plus className="w-4 h-4 mr-2" />
-            Add Task
-          </Button>
-        </div>
+        <p className="panel p-6 text-center text-muted-foreground">{empty}</p>
       ) : (
-        <div className="max-w-3xl space-y-6">
-          {pendingTasks.length > 0 && (
-            <div>
-              <h3 className="text-sm font-medium text-muted-foreground mb-3">Pending ({pendingTasks.length})</h3>
-              <div className="space-y-3">
-                {pendingTasks.map((task, index) => (
-                  <div key={task.id} className="relative group">
-                    <div onClick={() => toggleTask.mutate({ id: task.id, completed: !task.completed })}>
-                      <TaskItem
-                        title={task.title}
-                        project={task.projects?.name || "No project"}
-                        priority={task.priority as "high" | "medium" | "low"}
-                        completed={task.completed}
-                        delay={index * 50}
-                      />
-                    </div>
-                    <button
-                      onClick={() => deleteTask.mutate(task.id)}
-                      className="absolute top-1/2 -translate-y-1/2 right-16 p-2 rounded-lg bg-destructive/20 text-destructive opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/30"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {completedTasks.length > 0 && (
-            <div>
-              <h3 className="text-sm font-medium text-muted-foreground mb-3">Completed ({completedTasks.length})</h3>
-              <div className="space-y-3 opacity-60">
-                {completedTasks.map((task, index) => (
-                  <div key={task.id} className="relative group">
-                    <div onClick={() => toggleTask.mutate({ id: task.id, completed: !task.completed })}>
-                      <TaskItem
-                        title={task.title}
-                        project={task.projects?.name || "No project"}
-                        priority={task.priority as "high" | "medium" | "low"}
-                        completed={task.completed}
-                        delay={index * 50}
-                      />
-                    </div>
-                    <button
-                      onClick={() => deleteTask.mutate(task.id)}
-                      className="absolute top-1/2 -translate-y-1/2 right-16 p-2 rounded-lg bg-destructive/20 text-destructive opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/30"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <ul className="panel divide-y">
+          {tasks.map((task) => {
+            const priority = statusOf(PRIORITY, task.priority);
+            const late = !task.completed && !!task.due_date && task.due_date < today();
+            return (
+              <li key={task.id} className="flex items-start gap-3 p-4">
+                <span className="pt-0.5">
+                  <TaskCheckbox task={task} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={cn(
+                      "font-medium text-foreground",
+                      task.completed && "text-muted-foreground line-through",
+                    )}
+                  >
+                    {task.title}
+                  </p>
+                  {task.description && (
+                    <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+                      {task.description}
+                    </p>
+                  )}
+                  <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+                    <span>{task.project?.name ?? "No project"}</span>
+                    {task.due_date && (
+                      <span className={cn(late && "font-medium text-destructive")}>
+                        {late ? "Was due" : "Due"} {formatDay(task.due_date)}
+                      </span>
+                    )}
+                  </p>
+                </div>
+                <StatusBadge tone={priority.tone}>{priority.label}</StatusBadge>
+                <div className="-my-1.5 flex">
+                  <IconButton
+                    label={`Edit ${task.title}`}
+                    icon={Pencil}
+                    onClick={() => onEdit(task)}
+                  />
+                  <ConfirmDelete
+                    what={`the task ${task.title}`}
+                    onConfirm={() => remove.mutate(task.id)}
+                  >
+                    <IconButton
+                      label={`Delete ${task.title}`}
+                      icon={Trash2}
+                      className="text-destructive"
+                    />
+                  </ConfirmDelete>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </div>
+    </section>
+  );
+}
+
+function TaskForm({ task, onClose }: { task: Task | null; onClose: () => void }) {
+  const { data: projects = [] } = useProjects();
+  const [form, setForm] = useState({
+    title: task?.title ?? "",
+    description: task?.description ?? "",
+    project_id: task?.project_id ?? "",
+    priority: task?.priority ?? "medium",
+    due_date: task?.due_date ?? "",
+  });
+  const set = (values: Partial<typeof form>) => setForm({ ...form, ...values });
+  const insert = useInsert("tasks", "Task added");
+  const update = useUpdate("tasks", "Task saved");
+
+  const submit = () => {
+    const values = {
+      ...form,
+      description: form.description || null,
+      project_id: form.project_id || null,
+      due_date: form.due_date || null,
+    };
+    if (task) update.mutate({ id: task.id, ...values }, { onSuccess: onClose });
+    else insert.mutate(values, { onSuccess: onClose });
+  };
+
+  return (
+    <FormDialog
+      title={task ? "Edit task" : "Add task"}
+      submitLabel={task ? "Save task" : "Add task"}
+      pending={insert.isPending || update.isPending}
+      onSubmit={submit}
+      onClose={onClose}
+    >
+      <TextField label="Task" value={form.title} onChange={(title) => set({ title })} required />
+      <TextAreaField
+        label="Details"
+        rows={2}
+        value={form.description}
+        onChange={(description) => set({ description })}
+      />
+      <SelectField
+        label="Project"
+        none="No project"
+        value={form.project_id}
+        onChange={(project_id) => set({ project_id })}
+        options={projects.map(({ id, name }) => ({ value: id, label: name }))}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SelectField
+          label="Priority"
+          value={form.priority}
+          onChange={(priority) => set({ priority })}
+          options={statusOptions(PRIORITY)}
+        />
+        <TextField
+          label="Due date"
+          type="date"
+          value={form.due_date}
+          onChange={(due_date) => set({ due_date })}
+        />
+      </div>
+    </FormDialog>
   );
 }

@@ -1,17 +1,15 @@
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react-swc";
-import path from "path";
+import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
 
-// https://vitejs.dev/config/
-export default defineConfig(() => ({
-  server: {
-    host: "::",
-    port: 8080,
-  },
+export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
-}));
+  server: { port: 8080, strictPort: true },
+  preview: { port: 8080, strictPort: true },
+  // Supabase, React and the router are needed on every page (about 185 kB compressed).
+  build: { chunkSizeWarningLimit: 700 },
+  test: { include: ["src/**/*.test.ts"] },
+});
